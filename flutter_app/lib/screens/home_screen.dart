@@ -478,142 +478,145 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () =>
-                            setState(() => _homePartyType = PartyType.customer),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'RECEIVABLE (CUSTOMERS)',
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () =>
+                          setState(() => _homePartyType = PartyType.customer),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'RECEIVABLE (CUSTOMERS)',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                              color: colors.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              formatPaise(totals.headlineReceivablePaise),
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: totals.headlineReceivablePaise > 0
+                                    ? AppPalette.emerald600
+                                    : colors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: colors.emeraldBg,
+                              borderRadius: BorderRadius.circular(7),
+                              border:
+                                  Border.all(color: colors.emeraldBorder),
+                            ),
+                            child: Text(
+                              periodSuffix,
                               style: TextStyle(
                                 fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: colors.emeraldText,
+                              ),
+                            ),
+                          ),
+                          if (_homePeriod != PeriodKind.allTime) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'All-Time: ${formatPaise(totals.allTimeReceivablePaise)}',
+                              style: TextStyle(
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.6,
-                                color: colors.textMuted,
+                                color: colors.textSecondary,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                formatPaise(totals.headlineReceivablePaise),
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                  color: totals.headlineReceivablePaise > 0
-                                      ? AppPalette.emerald600
-                                      : colors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: colors.emeraldBg,
-                                borderRadius: BorderRadius.circular(7),
-                                border:
-                                    Border.all(color: colors.emeraldBorder),
-                              ),
-                              child: Text(
-                                periodSuffix,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: colors.emeraldText,
-                                ),
-                              ),
-                            ),
-                            if (_homePeriod != PeriodKind.allTime) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                'All-Time: ${formatPaise(totals.allTimeReceivablePaise)}',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ],
                           ],
-                        ),
+                        ],
                       ),
                     ),
-                    VerticalDivider(width: 22, color: colors.divider),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () =>
-                            setState(() => _homePartyType = PartyType.vendor),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'PAYABLE (VENDORS)',
+                  ),
+                  Container(
+                    width: 1,
+                    height: 76,
+                    margin: const EdgeInsets.symmetric(horizontal: 11),
+                    color: colors.divider,
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () =>
+                          setState(() => _homePartyType = PartyType.vendor),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PAYABLE (VENDORS)',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                              color: colors.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              formatPaise(totals.headlinePayablePaise),
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: totals.headlinePayablePaise > 0
+                                    ? AppPalette.amber600
+                                    : colors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: colors.amberBg,
+                              borderRadius: BorderRadius.circular(7),
+                              border: Border.all(color: colors.amberBorder),
+                            ),
+                            child: Text(
+                              periodSuffix,
                               style: TextStyle(
                                 fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: colors.amberText,
+                              ),
+                            ),
+                          ),
+                          if (_homePeriod != PeriodKind.allTime) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'All-Time: ${formatPaise(totals.allTimePayablePaise)}',
+                              style: TextStyle(
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.6,
-                                color: colors.textMuted,
+                                color: colors.textSecondary,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                formatPaise(totals.headlinePayablePaise),
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                  color: totals.headlinePayablePaise > 0
-                                      ? AppPalette.amber600
-                                      : colors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: colors.amberBg,
-                                borderRadius: BorderRadius.circular(7),
-                                border: Border.all(color: colors.amberBorder),
-                              ),
-                              child: Text(
-                                periodSuffix,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: colors.amberText,
-                                ),
-                              ),
-                            ),
-                            if (_homePeriod != PeriodKind.allTime) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                'All-Time: ${formatPaise(totals.allTimePayablePaise)}',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ],
                           ],
-                        ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               SegmentedButton<PeriodKind>(
@@ -627,9 +630,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         const Text('Weekly',
                             style: TextStyle(
                                 fontSize: 11.5, fontWeight: FontWeight.w700)),
-                        Text(
-                          weekCompactLabel(),
-                          style: TextStyle(fontSize: 9, color: colors.textMuted),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            weekCompactLabel(),
+                            maxLines: 1,
+                            style: TextStyle(fontSize: 9, color: colors.textMuted),
+                          ),
                         ),
                       ],
                     ),
@@ -642,9 +649,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         const Text('Monthly',
                             style: TextStyle(
                                 fontSize: 11.5, fontWeight: FontWeight.w700)),
-                        Text(
-                          monthCompactLabel(),
-                          style: TextStyle(fontSize: 9, color: colors.textMuted),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            monthCompactLabel(),
+                            maxLines: 1,
+                            style: TextStyle(fontSize: 9, color: colors.textMuted),
+                          ),
                         ),
                       ],
                     ),
@@ -736,7 +747,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   },
                   icon: const Icon(Icons.grid_on_rounded, size: 17),
                   label: const Text(
-                    'Open Historical Matrix (Customers & Vendors) →',
+                    'Open Historical Matrix →',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 )
