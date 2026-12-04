@@ -7,6 +7,7 @@ import '../models/ledger_models.dart';
 import '../state/ledger_providers.dart';
 import '../utils/ledger_utils.dart';
 import '../utils/ui_helpers.dart';
+import 'auth_screen.dart';
 import 'customer_ledger_screen.dart';
 import 'invoice_view.dart';
 import 'matrix_screen.dart';
@@ -33,16 +34,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _shopNameCtrl = TextEditingController();
   final _shopPhoneCtrl = TextEditingController();
   final _shopUpiCtrl = TextEditingController();
-  final _cloudUrlCtrl = TextEditingController();
   String _syncedShopHash = '';
-  String _syncedCloudUrl = '';
 
   @override
   void dispose() {
     _shopNameCtrl.dispose();
     _shopPhoneCtrl.dispose();
     _shopUpiCtrl.dispose();
-    _cloudUrlCtrl.dispose();
     super.dispose();
   }
 
@@ -53,13 +51,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _shopNameCtrl.text = shop.shopName;
       _shopPhoneCtrl.text = shop.phone;
       _shopUpiCtrl.text = shop.upiId;
-    }
-  }
-
-  void _syncCloudUrlController(String apiUrl) {
-    if (apiUrl != _syncedCloudUrl) {
-      _syncedCloudUrl = apiUrl;
-      _cloudUrlCtrl.text = apiUrl;
     }
   }
 
@@ -303,8 +294,202 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  void _openCloudAccountSheet(AppColors colors) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Consumer(
+          builder: (ctx, sheetRef, _) {
+            final cloud = sheetRef.watch(cloudSyncProvider);
+            final ledger = sheetRef.watch(ledgerProvider);
+            if (!cloud.isSignedIn) {
+              return const SizedBox.shrink();
+            }
+            return Container(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                16,
+                18,
+                MediaQuery.of(ctx).padding.bottom + 20,
+              ),
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              cloud.user!.name,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              '${cloud.user!.shopName} • ${cloud.user!.email}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: colors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  if (cloud.lastSyncedAt != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Last synced: ${formatLedgerDateTime(cloud.lastSyncedAt!)}',
+                      style: TextStyle(fontSize: 11, color: colors.textMuted),
+                    ),
+                  ],
+                  if (cloud.errorMessage != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: colors.dangerBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        cloud.errorMessage!,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: colors.dangerText,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppPalette.emerald600,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: cloud.busy
+                              ? null
+                              : () async {
+                                  final res = await sheetRef
+                                      .read(cloudSyncProvider.notifier)
+                                      .pushToCloud();
+                                  if (mounted && res != null) {
+                                    showAppToast(
+                                      context,
+                                      'Synced ${res.syncedParties} parties & ${res.syncedEntries} entries to cloud!',
+                                    );
+                                  }
+                                },
+                          icon:
+                              const Icon(Icons.cloud_upload_rounded, size: 17),
+                          label: Text(cloud.busy ? 'Syncing...' : 'Sync Up'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: cloud.busy
+                              ? null
+                              : () async {
+                                  final res = await sheetRef
+                                      .read(cloudSyncProvider.notifier)
+                                      .pullFromCloud();
+                                  if (mounted && res != null) {
+                                    showAppToast(
+                                      context,
+                                      'Restored ${res.customers.length} parties from cloud.',
+                                    );
+                                  }
+                                },
+                          icon: const Icon(Icons.cloud_download_rounded,
+                              size: 17),
+                          label: const Text('Restore'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            if (ledger.customers.isEmpty &&
+                                ledger.entries.isEmpty) {
+                              await sheetRef
+                                  .read(cloudSyncProvider.notifier)
+                                  .pullFromCloud();
+                            }
+                            final json = sheetRef
+                                .read(ledgerProvider.notifier)
+                                .exportBackupJson();
+                            await Share.share(json,
+                                subject: 'PattuBook Cloud Data JSON');
+                          },
+                          icon: const Icon(Icons.download_rounded, size: 17),
+                          label: const Text('Export Cloud Data'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      TextButton(
+                        onPressed: cloud.busy
+                            ? null
+                            : () async {
+                                await sheetRef
+                                    .read(cloudSyncProvider.notifier)
+                                    .signOut();
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                if (mounted) {
+                                  showAppToast(context, 'Signed out.');
+                                }
+                              },
+                        child: Text(
+                          'Sign Out',
+                          style: TextStyle(color: colors.dangerText),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildHeader(LedgerState ledger, AppColors colors) {
     final dueCount = getDueNotifications(ledger.customers, ledger.entries).length;
+    final cloud = ref.watch(cloudSyncProvider);
     return Row(
       children: [
         Container(
@@ -330,13 +515,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'PattuBook',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  height: 1.15,
-                  color: colors.textPrimary,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'PattuBook',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
               Text(
@@ -353,6 +543,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         const SizedBox(width: 8),
+        InkWell(
+          onTap: () {
+            if (cloud.isSignedIn) {
+              _openCloudAccountSheet(colors);
+            } else {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AuthScreen()),
+              );
+            }
+          },
+          borderRadius: BorderRadius.circular(13),
+          child: Container(
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: cloud.isSignedIn ? colors.emeraldBg : colors.card,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: cloud.isSignedIn ? colors.emeraldBorder : colors.border,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  cloud.isSignedIn
+                      ? Icons.cloud_done_rounded
+                      : Icons.login_rounded,
+                  size: 15,
+                  color: cloud.isSignedIn
+                      ? colors.emeraldText
+                      : colors.textSecondary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  cloud.isSignedIn ? 'Cloud' : 'Login',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: cloud.isSignedIn
+                        ? colors.emeraldText
+                        : colors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 7),
         InkWell(
           onTap: () => _openDueNotificationsSheet(ledger),
           borderRadius: BorderRadius.circular(13),
@@ -1169,7 +1408,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildSettingsTab(LedgerState ledger, AppColors colors) {
     final themeMode = ref.watch(themeModeProvider);
     final cloud = ref.watch(cloudSyncProvider);
-    _syncCloudUrlController(cloud.apiUrl);
     final staticUpiUri = buildUpiUri(
       upiId: ledger.shop.upiId,
       shopName: ledger.shop.shopName,
@@ -1384,302 +1622,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Cloud Backup & Plan (D1)',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: cloud.isPro
-                          ? colors.indigoBg
-                          : (cloud.isSignedIn
-                              ? colors.emeraldBg
-                              : colors.cardAlt),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: cloud.isPro
-                            ? colors.indigoBorder
-                            : (cloud.isSignedIn
-                                ? colors.emeraldBorder
-                                : colors.border),
-                      ),
-                    ),
-                    child: Text(
-                      cloud.isSignedIn
-                          ? (cloud.isPro ? 'PRO UNLIMITED' : 'CLOUD FREE')
-                          : 'OFFLINE ONLY',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: cloud.isPro
-                            ? colors.indigoText
-                            : (cloud.isSignedIn
-                                ? colors.emeraldText
-                                : colors.textMuted),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              if (!cloud.isSignedIn) ...[
-                Text(
-                  'Offline ledger on your phone is always free & unlimited. Optionally sign in to back up and restore across phones via Cloudflare D1 (Free: 100 parties / 1,000 entries; Pro: Unlimited).',
-                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.emerald600,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: () =>
-                      showCloudAuthSheet(context: context, ref: ref),
-                  icon: const Icon(Icons.cloud_upload_rounded, size: 18),
-                  label: const Text(
-                    'Sign In / Create Cloud Account',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ] else ...[
-                Text(
-                  '${cloud.user!.name} • ${cloud.user!.email}',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  cloud.isPro
-                      ? 'Cloud Pro Active • Unlimited parties & ledger entries'
-                      : 'Cloud Free Quota: ${cloud.usage?.parties ?? ledger.customers.length} / ${cloud.limits.maxParties} parties • ${cloud.usage?.entries ?? ledger.entries.length} / ${cloud.limits.maxEntries} entries',
-                  style: TextStyle(fontSize: 11.5, color: colors.textSecondary),
-                ),
-                if (cloud.lastSyncedAt != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'Last synced: ${formatLedgerDateTime(cloud.lastSyncedAt!)}',
-                    style: TextStyle(fontSize: 11, color: colors.textMuted),
-                  ),
-                ],
-                if (cloud.errorMessage != null) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.dangerBg,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      cloud.errorMessage!,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: colors.dangerText,
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppPalette.emerald600,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: cloud.busy
-                            ? null
-                            : () async {
-                                final res = await ref
-                                    .read(cloudSyncProvider.notifier)
-                                    .pushToCloud();
-                                if (!mounted) return;
-                                if (res != null) {
-                                  showAppToast(
-                                    context,
-                                    'Backed up ${res.syncedParties} parties & ${res.syncedEntries} entries!',
-                                  );
-                                }
-                              },
-                        icon: const Icon(Icons.cloud_upload_rounded, size: 17),
-                        label: Text(
-                          cloud.busy ? 'Syncing...' : 'Backup Now',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: cloud.busy
-                            ? null
-                            : () async {
-                                final res = await ref
-                                    .read(cloudSyncProvider.notifier)
-                                    .pullFromCloud();
-                                if (!mounted) return;
-                                if (res != null) {
-                                  showAppToast(
-                                    context,
-                                    'Restored ${res.customers.length} parties & ${res.entries.length} entries.',
-                                  );
-                                }
-                              },
-                        icon:
-                            const Icon(Icons.cloud_download_rounded, size: 17),
-                        label: const Text(
-                          'Restore',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    TextButton(
-                      onPressed: cloud.busy
-                          ? null
-                          : () => ref
-                              .read(cloudSyncProvider.notifier)
-                              .refreshPlan(),
-                      child: const Text('Refresh Plan'),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: cloud.busy
-                          ? null
-                          : () =>
-                              ref.read(cloudSyncProvider.notifier).signOut(),
-                      child: const Text('Sign Out'),
-                    ),
-                    TextButton(
-                      onPressed: cloud.busy
-                          ? null
-                          : () async {
-                              final confirmed = await showDialog<bool>(
-                                context: context,
-                                builder: (dCtx) => AlertDialog(
-                                  title: const Text('Delete Cloud Account?'),
-                                  content: const Text(
-                                    'Removes your cloud backup from Cloudflare D1. Data currently saved on this phone stays untouched.',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(dCtx, false),
-                                      child: const Text('Cancel'),
-                                    ),
-                                    FilledButton(
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor:
-                                            const Color(0xFFDC2626),
-                                      ),
-                                      onPressed: () =>
-                                          Navigator.pop(dCtx, true),
-                                      child: const Text('Delete Cloud Data'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                              if (confirmed == true) {
-                                final ok = await ref
-                                    .read(cloudSyncProvider.notifier)
-                                    .deleteCloudAccount();
-                                if (mounted && ok) {
-                                  showAppToast(
-                                    context,
-                                    'Cloud account & remote backup deleted.',
-                                  );
-                                }
-                              }
-                            },
-                      child: Text(
-                        'Delete Cloud',
-                        style: TextStyle(color: colors.dangerText),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _cloudUrlCtrl,
-                      keyboardType: TextInputType.url,
-                      style: const TextStyle(fontSize: 12),
-                      decoration: InputDecoration(
-                        labelText: 'Cloudflare Worker URL',
-                        isDense: true,
-                        filled: true,
-                        fillColor: colors.inputFill,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: () async {
-                      await ref
-                          .read(cloudSyncProvider.notifier)
-                          .setApiUrl(_cloudUrlCtrl.text);
-                      if (mounted) {
-                        showAppToast(context, 'Worker URL updated.');
-                      }
-                    },
-                    child: const Text('Save'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: colors.card,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: colors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
               Text(
-                'Offline Storage & Privacy',
+                'Export Data',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -1688,36 +1632,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                '100% offline-first. Zero loan pop-ups, zero reminder coin charges, zero ads, and no SMS or location permissions.',
+                cloud.isSignedIn
+                    ? 'Export your ledger or sync from Cloudflare D1 (${cloud.user!.email}).'
+                    : 'Sign in with Email OTP or export your local ledger anytime.',
                 style: TextStyle(fontSize: 12, color: colors.textSecondary),
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: OutlinedButton.icon(
                       onPressed: () async {
+                        if (cloud.isSignedIn &&
+                            ledger.customers.isEmpty &&
+                            ledger.entries.isEmpty) {
+                          await ref
+                              .read(cloudSyncProvider.notifier)
+                              .pullFromCloud();
+                        }
                         final json = ref
                             .read(ledgerProvider.notifier)
                             .exportBackupJson();
                         await Share.share(json,
-                            subject: 'PattuBook Backup JSON');
+                            subject: 'PattuBook Ledger Export JSON');
                       },
-                      child: const Text('Export Backup'),
+                      icon: const Icon(Icons.download_rounded, size: 17),
+                      label: const Text('Export Data'),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        await ref
-                            .read(ledgerProvider.notifier)
-                            .resetSampleData();
-                        if (mounted) {
-                          showAppToast(context, 'Sample data restored.');
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppPalette.emerald600,
+                      ),
+                      onPressed: () {
+                        if (cloud.isSignedIn) {
+                          _openCloudAccountSheet(colors);
+                        } else {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const AuthScreen(),
+                            ),
+                          );
                         }
                       },
-                      child: const Text('Sample Data'),
+                      icon: Icon(
+                        cloud.isSignedIn
+                            ? Icons.cloud_sync_rounded
+                            : Icons.login_rounded,
+                        size: 17,
+                      ),
+                      label: Text(cloud.isSignedIn ? 'Cloud Sync' : 'Sign In'),
                     ),
                   ),
                 ],
@@ -1872,7 +1838,7 @@ class _PartyRow extends StatelessWidget {
     final net = summary.netPaise;
     final last = summary.lastEntry;
     final subtitle = last != null
-        ? '${vend ? (last.isCredit ? 'Bill' : 'Paid') : (last.isCredit ? 'Udhar' : 'Jama')} • ${formatShortDate(last.createdAt)}'
+        ? '${vend ? (last.isCredit ? 'Bill' : 'Paid') : (last.isCredit ? 'Credit' : 'Paid')} • ${formatShortDate(last.createdAt)}'
         : (summary.customer.phone.isNotEmpty
             ? summary.customer.phone
             : 'No entries yet');

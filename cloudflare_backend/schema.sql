@@ -4,8 +4,12 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  shop_name TEXT NOT NULL DEFAULT 'My Store',
+  phone TEXT NOT NULL DEFAULT '',
+  upi_id TEXT NOT NULL DEFAULT '',
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
+  pin_hash TEXT NOT NULL DEFAULT '',
   plan TEXT NOT NULL DEFAULT 'free' CHECK(plan IN ('free', 'pro')),
   plan_expires_at TEXT,
   created_at TEXT NOT NULL

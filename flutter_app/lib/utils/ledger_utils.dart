@@ -874,7 +874,7 @@ String buildInvoiceShareText({
           ? 'Unpaid'
           : (vend
               ? (e.isCredit ? 'Stock Bill' : 'Paid')
-              : (e.isCredit ? 'Udhar' : 'Jama'));
+              : (e.isCredit ? 'Credit' : 'Payment'));
       final desc = e.itemDetails.trim().isNotEmpty
           ? e.itemDetails.trim()
           : (e.isCredit ? 'Credit purchase' : 'Payment received');

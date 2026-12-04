@@ -57,14 +57,14 @@ class ShopProfile {
   });
 
   factory ShopProfile.defaults() => const ShopProfile(
-        shopName: 'My Kirana Store',
+        shopName: 'My Store',
         phone: '',
         upiId: '',
       );
 
   factory ShopProfile.fromJson(Map<String, dynamic> json) {
     return ShopProfile(
-      shopName: (json['shopName'] ?? 'My Kirana Store').toString(),
+      shopName: (json['shopName'] ?? 'My Store').toString(),
       phone: (json['phone'] ?? '').toString(),
       upiId: (json['upiId'] ?? '').toString(),
     );

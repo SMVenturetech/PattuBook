@@ -792,51 +792,12 @@
     function createSampleStore() {
       return {
         shop: {
-          shopName: 'Sri Lakshmi Kirana & General Store',
-          phone: '9845012345',
-          upiId: 'lakshmistore@okaxis',
+          shopName: 'My Store',
+          phone: '',
+          upiId: '',
         },
-        customers: [
-          // Customers (partyType: 'customer')
-          { id: 'c1', partyType: 'customer', name: 'Ramesh Kumar', phone: '9845112233', note: 'Regular monthly khata • Near Temple St', dueType: 'monthly_day', dueDay: 7, createdAt: isoMonthsAgo(4, 2) },
-          { id: 'c2', partyType: 'customer', name: 'Anita Textiles', phone: '9900223344', note: 'Bulk tea & snacks account', dueType: 'monthly_day', dueDay: 5, createdAt: isoMonthsAgo(4, 10) },
-          { id: 'c3', partyType: 'customer', name: 'Suresh Auto Works', phone: '9740119988', note: 'Weekly settlement every Saturday', dueType: 'weekly_day', dueDay: 6, createdAt: isoDaysAgo(25) },
-          { id: 'c4', partyType: 'customer', name: 'Meena Hostel', phone: '9611554433', note: 'Monthly grocery & rice bags', dueType: 'monthly_day', dueDay: 10, createdAt: isoMonthsAgo(4, 5) },
-          { id: 'c5', partyType: 'customer', name: 'Karthik Rao', phone: '', note: 'Walk-in regular (no WhatsApp)', dueType: 'none', dueDay: 5, createdAt: isoDaysAgo(20) },
-
-          // Vendors (partyType: 'vendor' — suppliers serving the shop)
-          { id: 'v1', partyType: 'vendor', name: 'Annapurna Wholesale', phone: '9844001122', note: 'Rice, Atta & Dal supplier • APMC Yard', dueType: 'monthly_day', dueDay: 5, createdAt: isoMonthsAgo(4, 1) },
-          { id: 'v2', partyType: 'vendor', name: 'Nandini Dairy Agency', phone: '9901122334', note: 'Daily morning milk & curd supply', dueType: 'weekly_day', dueDay: 0, createdAt: isoMonthsAgo(2, 5) },
-          { id: 'v3', partyType: 'vendor', name: 'Sri Balaji Oil Mill', phone: '', note: 'Cooking oil tins • Settled weekly', dueType: 'none', dueDay: 5, createdAt: isoDaysAgo(30) },
-        ],
-        entries: [
-          // Customer entries (Aug, Nov, Dec)
-          { id: 'e_aug1', customerId: 'c1', type: 'credit', amountPaise: 95000, itemDetails: 'Festival Dry Fruits & Ghee 1L', qtyNote: 'Bill #072', paymentMode: '', createdAt: isoMonthsAgo(4, 14, 16, 20) },
-          { id: 'e_aug2', customerId: 'c1', type: 'payment', amountPaise: 45000, itemDetails: 'Part cash paid in Aug', qtyNote: 'Cash', paymentMode: 'Cash', createdAt: isoMonthsAgo(4, 22, 19, 10) },
-          { id: 'e_aug3', customerId: 'c2', type: 'credit', amountPaise: 120000, itemDetails: 'Bulk Sugar 25kg & Tea Dust 3kg', qtyNote: 'Bill #081', paymentMode: '', createdAt: isoMonthsAgo(4, 19, 11, 45) },
-          { id: 'e1', customerId: 'c1', type: 'credit', amountPaise: 120000, itemDetails: 'Sona Masoori Rice 25kg', qtyNote: '1 bag • Bill #104', paymentMode: '', createdAt: isoMonthsAgo(1, 18, 17, 15) },
-          { id: 'e2', customerId: 'c1', type: 'payment', amountPaise: 70000, itemDetails: 'Part payment via UPI', qtyNote: 'GPay', paymentMode: 'UPI', createdAt: isoMonthsAgo(1, 24, 12, 40) },
-          { id: 'e9', customerId: 'c4', type: 'credit', amountPaise: 520000, itemDetails: 'Rice 50kg (2 bags), Refined Oil 15L Tin, Masala Pack', qtyNote: 'Monthly ration • Bill #112', paymentMode: '', createdAt: isoMonthsAgo(1, 12, 10, 30) },
-          { id: 'e10', customerId: 'c4', type: 'payment', amountPaise: 400000, itemDetails: 'NEFT / UPI monthly clearing', qtyNote: 'PhonePe', paymentMode: 'UPI', createdAt: isoMonthsAgo(1, 26, 15, 0) },
-          { id: 'e3', customerId: 'c1', type: 'credit', amountPaise: 86000, itemDetails: 'Ashirvaad Atta 10kg, Sunflower Oil 2L, Toor Dal 2kg', qtyNote: '4 items • Bill #218', paymentMode: '', createdAt: isoDaysAgo(4, 18, 20) },
-          { id: 'e4', customerId: 'c1', type: 'credit', amountPaise: 49000, itemDetails: 'Nandini Milk coupons, Curd & Bread', qtyNote: 'Morning delivery', paymentMode: '', createdAt: isoDaysAgo(1, 9, 10) },
-          { id: 'e5', customerId: 'c2', type: 'credit', amountPaise: 145000, itemDetails: 'Red Label Tea 2kg, Sugar 5kg, Biscuits', qtyNote: 'Staff pantry • Bill #192', paymentMode: '', createdAt: isoDaysAgo(3, 16, 45) },
-          { id: 'e6', customerId: 'c2', type: 'credit', amountPaise: 100000, itemDetails: 'Mineral Water Cans (20L x 15) & Paper Cups', qtyNote: '15 cans', paymentMode: '', createdAt: isoDaysAgo(1, 13, 15) },
-          { id: 'e7', customerId: 'c3', type: 'credit', amountPaise: 62000, itemDetails: 'Cool Drinks Crate & Tea Powder', qtyNote: '2 crates', paymentMode: '', createdAt: isoDaysAgo(3, 15, 0) },
-          { id: 'e8', customerId: 'c3', type: 'payment', amountPaise: 62000, itemDetails: 'Full weekly cash settlement', qtyNote: 'Receipt #55', paymentMode: 'Cash', createdAt: isoDaysAgo(1, 20, 5) },
-          { id: 'e11', customerId: 'c4', type: 'credit', amountPaise: 312000, itemDetails: 'Idli Rava 10kg, Urad Dal 5kg, Groundnut Oil 5L, Onion 20kg', qtyNote: 'Kitchen stock • Bill #229', paymentMode: '', createdAt: isoDaysAgo(2, 11, 30) },
-          { id: 'e12', customerId: 'c5', type: 'payment', amountPaise: 100000, itemDetails: 'Monthly advance deposit', qtyNote: 'Cash', paymentMode: 'Cash', createdAt: isoDaysAgo(4, 19, 10) },
-          { id: 'e13', customerId: 'c5', type: 'credit', amountPaise: 65000, itemDetails: 'Ghee 500ml, Coffee Powder 250g, Cashews', qtyNote: '3 items', paymentMode: '', createdAt: isoDaysAgo(0, 10, 40) },
-
-          // Vendor entries (stock bills = 'credit', payments to vendor = 'payment')
-          { id: 'ev1', customerId: 'v1', type: 'credit', amountPaise: 1850000, itemDetails: 'Sona Masoori 25kg (10 bags), Toor Dal 50kg', qtyNote: 'Wholesale Inv #884', paymentMode: '', createdAt: isoMonthsAgo(1, 14, 10, 0) },
-          { id: 'ev2', customerId: 'v1', type: 'payment', amountPaise: 1200000, itemDetails: 'Bank transfer to Annapurna', qtyNote: 'RTGS/UPI', paymentMode: 'Bank', createdAt: isoMonthsAgo(1, 25, 16, 30) },
-          { id: 'ev3', customerId: 'v1', type: 'credit', amountPaise: 640000, itemDetails: 'Ashirvaad Atta 50kg & Sugar 100kg', qtyNote: 'Inv #912', paymentMode: '', createdAt: isoDaysAgo(3, 12, 15) },
-          { id: 'ev4', customerId: 'v2', type: 'credit', amountPaise: 245000, itemDetails: 'Weekly Milk & Curd Crates (7 days)', qtyNote: 'Morning route', paymentMode: '', createdAt: isoDaysAgo(2, 7, 15) },
-          { id: 'ev5', customerId: 'v2', type: 'payment', amountPaise: 150000, itemDetails: 'UPI paid to delivery agent', qtyNote: 'GPay', paymentMode: 'UPI', createdAt: isoDaysAgo(1, 8, 5) },
-          { id: 'ev6', customerId: 'v3', type: 'credit', amountPaise: 420000, itemDetails: 'Sunflower Oil 15L Tins x 2', qtyNote: '2 tins • Bill #41', paymentMode: '', createdAt: isoDaysAgo(4, 15, 45) },
-          { id: 'ev7', customerId: 'v3', type: 'payment', amountPaise: 420000, itemDetails: 'Settled in full by Cash', qtyNote: 'Receipt #41', paymentMode: 'Cash', createdAt: isoDaysAgo(2, 18, 20) },
-        ],
+        customers: [],
+        entries: [],
       };
     }
 
@@ -855,9 +816,9 @@
           }
         }
       } catch {}
-      const sample = createSampleStore();
-      localStorage.setItem(STORE_KEY, JSON.stringify(sample));
-      return sample;
+      const empty = createSampleStore();
+      localStorage.setItem(STORE_KEY, JSON.stringify(empty));
+      return empty;
     }
 
     let store = loadStore();
@@ -1416,7 +1377,7 @@
       if (!inv.entries.length) lines.push('No pending items in this statement.');
       else {
         for (const e of inv.entries) {
-          const tag = inv.isFifoUnpaidView ? 'Unpaid' : (vend ? (e.type === 'credit' ? 'Stock Bill' : 'Paid') : (e.type === 'credit' ? 'Udhar' : 'Jama'));
+          const tag = inv.isFifoUnpaidView ? 'Unpaid' : (vend ? (e.type === 'credit' ? 'Stock Bill' : 'Paid') : (e.type === 'credit' ? 'Credit' : 'Payment'));
           lines.push(`${fmtShortDate(e.createdAt)} • ${tag}: ${fmtPaise(e.amountPaise)} (${e.itemDetails})`);
         }
       }
@@ -1647,7 +1608,7 @@
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
         // Fallback demo parse for browsers without Web Speech API
-        const sample = prompt('Voice unavailable in this browser. Type spoken phrase to test parser:', 'Ramesh 200 rice and oil');
+        const sample = prompt('Voice unavailable in this browser. Type spoken phrase to test parser:', 'Ravi 200 rice and oil');
         if (sample) applyVoiceTranscript(sample);
         return;
       }
@@ -1770,10 +1731,10 @@
     };
 
     window.resetSampleData = () => {
-      if (!confirm('Reset to sample kirana store data (Customers & Vendors)?')) return;
+      if (!confirm('Clear all local ledger data?')) return;
       store = createSampleStore(); saveStore();
-      state.activeCustomerId = null; state.showMatrixPage = false; state.invoiceCustomerId = store.customers[0].id;
-      showToast('Sample data restored.'); render();
+      state.activeCustomerId = null; state.showMatrixPage = false; state.invoiceCustomerId = null;
+      showToast('Ledger cleared.'); render();
     };
 
     // =========================================================================
@@ -2018,7 +1979,7 @@
         }
         const due = computeDueStatus(c, st);
         const preview = st.lastEntry
-          ? `${vendMode ? (st.lastEntry.type === 'credit' ? 'Bill' : 'Paid') : (st.lastEntry.type === 'credit' ? 'Udhar' : 'Jama')} • ${fmtShortDate(st.lastEntry.createdAt)}`
+          ? `${vendMode ? (st.lastEntry.type === 'credit' ? 'Bill' : 'Paid') : (st.lastEntry.type === 'credit' ? 'Credit' : 'Paid')} • ${fmtShortDate(st.lastEntry.createdAt)}`
           : (c.phone || 'No entries yet');
 
         return `
@@ -2259,7 +2220,7 @@
                 </div>
               ` : st.entries.map(e => {
                 const isCredit = e.type === 'credit';
-                const tag = vend ? (isCredit ? 'Stock Bill' : `Paid • ${esc(e.paymentMode || 'Cash')}`) : (isCredit ? 'Udhar • Credit' : `Jama • ${esc(e.paymentMode || 'Cash')}`);
+                const tag = vend ? (isCredit ? 'Stock Bill' : `Paid • ${esc(e.paymentMode || 'Cash')}`) : (isCredit ? 'Credit Given' : `Payment • ${esc(e.paymentMode || 'Cash')}`);
                 return `
                   <div class="list-row" style="align-items:flex-start;" onclick="openEntryModal('${e.type}','${esc(cust.id)}','${esc(e.id)}')">
                     <div class="row-start" style="align-items:flex-start; flex:1;">
@@ -2512,13 +2473,13 @@
             </div>
           </div>
           <div class="card stack-3">
-            <strong style="font-size:14px;">Offline Storage & Privacy</strong>
+            <strong style="font-size:14px;">Export Data</strong>
             <div style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
-              100% offline-first. Zero loan pop-ups, zero reminder coin charges, zero ads, and no SMS or location permissions.
+              Export your ledger anytime as JSON, or clear local browser data.
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-              <button class="btn-outline" type="button" onclick="exportJsonBackup()">⬇ Export JSON</button>
-              <button class="btn-outline" type="button" onclick="resetSampleData()">↻ Sample Data</button>
+              <button class="btn-outline" type="button" onclick="exportJsonBackup()">⬇ Export Data</button>
+              <button class="btn-outline" type="button" onclick="resetSampleData()">🗑 Clear Data</button>
             </div>
           </div>
           <div style="text-align:center; padding:6px 0 12px; font-size:11px; font-weight:700; letter-spacing:0.12em; color:var(--text-muted);">
@@ -2709,7 +2670,7 @@
                 </div>
                 <div>
                   <label class="field-label">${vend ? 'Vendor / Supplier Name *' : 'Customer Name *'}</label>
-                  <input class="field-input" required value="${esc(m.name)}" oninput="state.modal.name=this.value" placeholder="${vend ? 'e.g. Annapurna Wholesale' : 'e.g. Ramesh Kumar'}" />
+                  <input class="field-input" required value="${esc(m.name)}" oninput="state.modal.name=this.value" placeholder="${vend ? 'e.g. ABC Wholesale' : 'e.g. John Traders'}" />
                 </div>
                 <div>
                   <label class="field-label">Phone / WhatsApp Number (Optional)</label>
@@ -2720,7 +2681,7 @@
                 </div>
                 <div>
                   <label class="field-label">Address / Note (Optional)</label>
-                  <input class="field-input" value="${esc(m.note)}" oninput="state.modal.note=this.value" placeholder="${vend ? 'e.g. Rice & Dal supplier • APMC' : 'e.g. Monthly khata • 2nd Cross'}" />
+                  <input class="field-input" value="${esc(m.note)}" oninput="state.modal.note=this.value" placeholder="${vend ? 'e.g. Rice & Oil supplier' : 'e.g. Monthly account • 2nd Cross'}" />
                 </div>
                 <div style="background:var(--bg-subtle); border:1px solid var(--border-card); border-radius:14px; padding:12px;" class="stack-3">
                   <label class="field-label" style="margin-bottom:0;">Settlement / Salary Due Day (Optional)</label>
@@ -2762,8 +2723,8 @@
               </div>
               <form class="sheet-body stack-3" onsubmit="saveEntryForm(event)">
                 <div class="pill-tabs">
-                  <button type="button" class="pill-tab ${isCredit?'active':''}" onclick="state.modal.entryType='credit'; render();">${vend ? '📦 Stock Bill (Payable)' : '🛒 Credit (Udhar)'}</button>
-                  <button type="button" class="pill-tab ${!isCredit?'active':''}" onclick="state.modal.entryType='payment'; render();">${vend ? '✅ Paid Vendor' : '✅ Payment (Jama)'}</button>
+                  <button type="button" class="pill-tab ${isCredit?'active':''}" onclick="state.modal.entryType='credit'; render();">${vend ? '📦 Stock Bill (Payable)' : '🛒 Credit Given'}</button>
+                  <button type="button" class="pill-tab ${!isCredit?'active':''}" onclick="state.modal.entryType='payment'; render();">${vend ? '✅ Paid Vendor' : '✅ Payment Received'}</button>
                 </div>
 
                 ${isCredit ? `
@@ -2849,7 +2810,7 @@
                 </div>
                 ${m.error ? `<div class="error-box">${esc(m.error)}</div>` : ''}
                 <button class="${isCredit ? 'btn-amber' : 'btn-emerald'}" type="submit">
-                  ${m.editEntryId ? 'Update Entry' : (isCredit ? (vend ? 'Save Stock Bill' : 'Save Credit (Udhar)') : (vend ? 'Save Vendor Payment' : 'Save Payment (Jama)'))}
+                  ${m.editEntryId ? 'Update Entry' : (isCredit ? (vend ? 'Save Stock Bill' : 'Save Credit') : (vend ? 'Save Vendor Payment' : 'Save Payment'))}
                 </button>
                 ${m.editEntryId ? `<button type="button" class="btn-outline" style="color:var(--rose-700); border-color:var(--rose-200);" onclick="deleteEntry('${esc(m.editEntryId)}')">Delete Entry</button>` : ''}
               </form>

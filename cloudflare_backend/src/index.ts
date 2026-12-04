@@ -65,6 +65,31 @@ function escapeHtml(input: string): string {
     .replace(/'/g, '&#39;');
 }
 
+let schemaChecked = false;
+
+async function ensureUserSchema(db: D1Database): Promise<void> {
+  if (schemaChecked) return;
+  const info = await db.prepare('PRAGMA table_info(users)').all<{ name: string }>();
+  const cols = new Set((info.results || []).map((r) => r.name));
+  const alters: string[] = [];
+  if (!cols.has('shop_name')) {
+    alters.push("ALTER TABLE users ADD COLUMN shop_name TEXT NOT NULL DEFAULT 'My Store'");
+  }
+  if (!cols.has('phone')) {
+    alters.push("ALTER TABLE users ADD COLUMN phone TEXT NOT NULL DEFAULT ''");
+  }
+  if (!cols.has('upi_id')) {
+    alters.push("ALTER TABLE users ADD COLUMN upi_id TEXT NOT NULL DEFAULT ''");
+  }
+  if (!cols.has('pin_hash')) {
+    alters.push("ALTER TABLE users ADD COLUMN pin_hash TEXT NOT NULL DEFAULT ''");
+  }
+  for (const sql of alters) {
+    await db.prepare(sql).run();
+  }
+  schemaChecked = true;
+}
+
 function toPublicUser(u: UserRow): PublicUser {
   const nowIso = new Date().toISOString();
   const activePro =
@@ -72,6 +97,10 @@ function toPublicUser(u: UserRow): PublicUser {
   return {
     id: u.id,
     name: u.name,
+    shopName: u.shop_name || 'My Store',
+    phone: u.phone || '',
+    upiId: u.upi_id || '',
+    hasPin: Boolean(u.pin_hash && u.pin_hash.length > 0),
     email: u.email,
     plan: activePro ? 'pro' : 'free',
     planExpiresAt: u.plan_expires_at,
@@ -156,6 +185,8 @@ export default {
         return json({ ok: true, service: 'pattubook-api' });
       }
 
+      await ensureUserSchema(env.DB);
+
       // ---------------------------------------------------------------------
       // Auth Routes (Optional Cloud Backup & Sync)
       // ---------------------------------------------------------------------
@@ -201,19 +232,30 @@ export default {
       if (path === '/api/auth/register' && request.method === 'POST') {
         const body = await readBody<{
           name?: string;
+          shopName?: string;
+          phone?: string;
+          upiId?: string;
           email?: string;
           password?: string;
+          pin?: string;
           otp?: string;
         }>(request);
         const name = (body?.name || '').trim();
+        const shopName = (body?.shopName || '').trim() || 'My Store';
+        const phone = (body?.phone || '').trim();
+        const upiId = (body?.upiId || '').trim();
         const email = (body?.email || '').trim().toLowerCase();
         const password = body?.password || '';
+        const pin = (body?.pin || '').trim();
         const otp = (body?.otp || '').trim();
 
         if (!name || !email.includes('@') || password.length < 6 || otp.length !== 6) {
           return errorJson(
-            'Name, valid email, password (6+ chars), and 6-digit OTP are required.'
+            'Merchant name, valid email, password (6+ chars), and 6-digit OTP are required.'
           );
+        }
+        if (pin.length > 0 && !/^\d{4}$/.test(pin)) {
+          return errorJson('Quick login PIN must be exactly 4 digits.');
         }
 
         const existing = await env.DB.prepare(
@@ -254,25 +296,44 @@ export default {
         }
 
         const nowIso = new Date().toISOString();
-        await env.DB.prepare(
-          'UPDATE signup_verifications SET used_at = ? WHERE id = ?'
-        )
-          .bind(nowIso, verRow.id)
-          .run();
-
         const userId = crypto.randomUUID();
         const passwordHash = await hashPassword(password);
-        await env.DB.prepare(
-          'INSERT INTO users (id, name, email, password_hash, plan, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-        )
-          .bind(userId, name, email, passwordHash, 'free', nowIso)
-          .run();
+        const pinHash = pin.length === 4 ? await hashPassword(pin) : '';
+
+        await env.DB.batch([
+          env.DB.prepare(
+            'UPDATE signup_verifications SET used_at = ? WHERE id = ?'
+          ).bind(nowIso, verRow.id),
+          env.DB.prepare(
+            `INSERT INTO users (id, name, shop_name, phone, upi_id, email, password_hash, pin_hash, plan, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ).bind(
+            userId,
+            name,
+            shopName,
+            phone,
+            upiId,
+            email,
+            passwordHash,
+            pinHash,
+            'free',
+            nowIso
+          ),
+          env.DB.prepare(
+            `INSERT INTO shops (user_id, shop_name, phone, upi_id, updated_at)
+             VALUES (?, ?, ?, ?, ?)`
+          ).bind(userId, shopName, phone, upiId, nowIso),
+        ]);
 
         const userRow: UserRow = {
           id: userId,
           name,
+          shop_name: shopName,
+          phone,
+          upi_id: upiId,
           email,
           password_hash: passwordHash,
+          pin_hash: pinHash,
           plan: 'free',
           plan_expires_at: null,
           created_at: nowIso,
@@ -281,26 +342,77 @@ export default {
           { id: userId, email, name },
           env.JWT_SECRET
         );
-        return json({ token, user: toPublicUser(userRow) }, 201);
+        return json(
+          {
+            token,
+            user: toPublicUser(userRow),
+            shop: { shopName, phone, upiId },
+            limits: limitsForPlan('free'),
+          },
+          201
+        );
       }
 
       if (path === '/api/auth/login' && request.method === 'POST') {
-        const body = await readBody<{ email?: string; password?: string }>(
-          request
-        );
+        const body = await readBody<{
+          email?: string;
+          password?: string;
+          pin?: string;
+        }>(request);
         const email = (body?.email || '').trim().toLowerCase();
         const password = body?.password || '';
+        const pin = (body?.pin || '').trim();
+
         const user = await env.DB.prepare('SELECT * FROM users WHERE email = ?')
           .bind(email)
           .first<UserRow>();
-        if (!user || !(await verifyPassword(password, user.password_hash))) {
-          return errorJson('Invalid email or password.', 401);
+        if (!user) {
+          return errorJson('Invalid email, password, or PIN.', 401);
         }
+
+        let verified = false;
+        if (pin.length > 0) {
+          if (!/^\d{4}$/.test(pin) || !user.pin_hash) {
+            return errorJson('Invalid 4-digit PIN for this account.', 401);
+          }
+          verified = await verifyPassword(pin, user.pin_hash);
+        } else {
+          verified = await verifyPassword(password, user.password_hash);
+        }
+
+        if (!verified) {
+          return errorJson(
+            pin.length > 0
+              ? 'Invalid email or 4-digit PIN.'
+              : 'Invalid email or password.',
+            401
+          );
+        }
+
+        const shop = await env.DB.prepare('SELECT * FROM shops WHERE user_id = ?')
+          .bind(user.id)
+          .first<ShopRow>();
+        const publicUser = toPublicUser(user);
         const token = await signJwt(
           { id: user.id, email: user.email, name: user.name },
           env.JWT_SECRET
         );
-        return json({ token, user: toPublicUser(user) });
+        return json({
+          token,
+          user: publicUser,
+          shop: shop
+            ? {
+                shopName: shop.shop_name,
+                phone: shop.phone,
+                upiId: shop.upi_id,
+              }
+            : {
+                shopName: publicUser.shopName,
+                phone: publicUser.phone,
+                upiId: publicUser.upiId,
+              },
+          limits: limitsForPlan(publicUser.plan),
+        });
       }
 
       if (path === '/api/auth/forgot-password' && request.method === 'POST') {
@@ -540,7 +652,7 @@ export default {
                  updated_at = excluded.updated_at`
             ).bind(
               user.id,
-              (body.shop.shopName || 'My Kirana Store').trim(),
+              (body.shop.shopName || 'My Store').trim(),
               (body.shop.phone || '').trim(),
               (body.shop.upiId || '').trim(),
               nowIso

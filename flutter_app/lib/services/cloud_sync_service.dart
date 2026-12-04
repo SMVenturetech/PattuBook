@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ledger_models.dart';
 
 /// Default Cloudflare Worker URL (matches SMVenture Workers subdomain;
-/// editable in Settings -> Cloud Backup).
+/// editable in Auth / Cloud Sync settings).
 const String kDefaultCloudApiUrl = 'https://pattubook-api.sanumpzha.workers.dev';
 
 class CloudPlanLimits {
@@ -54,6 +54,10 @@ class CloudUsage {
 class CloudUser {
   final String id;
   final String name;
+  final String shopName;
+  final String phone;
+  final String upiId;
+  final bool hasPin;
   final String email;
   final String plan; // 'free' | 'pro'
   final String? planExpiresAt;
@@ -62,6 +66,10 @@ class CloudUser {
   const CloudUser({
     required this.id,
     required this.name,
+    this.shopName = 'My Store',
+    this.phone = '',
+    this.upiId = '',
+    this.hasPin = false,
     required this.email,
     this.plan = 'free',
     this.planExpiresAt,
@@ -74,6 +82,10 @@ class CloudUser {
     return CloudUser(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
+      shopName: (json['shopName'] ?? 'My Store').toString(),
+      phone: (json['phone'] ?? '').toString(),
+      upiId: (json['upiId'] ?? '').toString(),
+      hasPin: json['hasPin'] == true,
       email: (json['email'] ?? '').toString(),
       plan: (json['plan'] ?? 'free').toString(),
       planExpiresAt: json['planExpiresAt']?.toString(),
@@ -84,6 +96,10 @@ class CloudUser {
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
+        'shopName': shopName,
+        'phone': phone,
+        'upiId': upiId,
+        'hasPin': hasPin,
         'email': email,
         'plan': plan,
         'planExpiresAt': planExpiresAt,
@@ -412,11 +428,15 @@ class CloudSyncService {
     );
   }
 
-  Future<({String token, CloudUser user})> register({
+  Future<({String token, CloudUser user, ShopProfile shop})> register({
     required String apiUrl,
     required String name,
+    required String shopName,
+    required String phone,
+    required String upiId,
     required String email,
     required String password,
+    required String pin,
     required String otp,
   }) async {
     final res = await _requestJson(
@@ -425,32 +445,55 @@ class CloudSyncService {
       path: '/api/auth/register',
       body: {
         'name': name.trim(),
+        'shopName': shopName.trim(),
+        'phone': phone.trim(),
+        'upiId': upiId.trim(),
         'email': email.trim(),
         'password': password,
+        'pin': pin.trim(),
         'otp': otp.trim(),
       },
     );
     final token = (res['token'] ?? '').toString();
     final user = CloudUser.fromJson(res['user'] as Map<String, dynamic>);
+    final shopRaw = res['shop'];
+    final shop = shopRaw is Map<String, dynamic>
+        ? ShopProfile.fromJson(shopRaw)
+        : ShopProfile(
+            shopName: user.shopName,
+            phone: user.phone,
+            upiId: user.upiId,
+          );
     await saveAuth(token, user);
-    return (token: token, user: user);
+    return (token: token, user: user, shop: shop);
   }
 
-  Future<({String token, CloudUser user})> login({
+  Future<({String token, CloudUser user, ShopProfile? shop})> login({
     required String apiUrl,
     required String email,
-    required String password,
+    String? password,
+    String? pin,
   }) async {
+    final body = <String, dynamic>{'email': email.trim()};
+    if (pin != null && pin.trim().isNotEmpty) {
+      body['pin'] = pin.trim();
+    } else {
+      body['password'] = password ?? '';
+    }
+
     final res = await _requestJson(
       apiUrl: apiUrl,
       method: 'POST',
       path: '/api/auth/login',
-      body: {'email': email.trim(), 'password': password},
+      body: body,
     );
     final token = (res['token'] ?? '').toString();
     final user = CloudUser.fromJson(res['user'] as Map<String, dynamic>);
+    final shopRaw = res['shop'];
+    final shop =
+        shopRaw is Map<String, dynamic> ? ShopProfile.fromJson(shopRaw) : null;
     await saveAuth(token, user);
-    return (token: token, user: user);
+    return (token: token, user: user, shop: shop);
   }
 
   Future<void> forgotPassword({

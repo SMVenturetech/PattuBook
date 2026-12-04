@@ -8,7 +8,6 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/ledger_models.dart';
-import '../services/cloud_sync_service.dart';
 import '../state/ledger_providers.dart';
 import '../utils/ledger_utils.dart';
 import '../utils/ui_helpers.dart';
@@ -97,7 +96,7 @@ Future<Customer?> showCustomerFormSheet({
                   decoration: InputDecoration(
                     labelText: vend ? 'Vendor / Supplier Name *' : 'Customer Name *',
                     hintText:
-                        vend ? 'e.g. Annapurna Wholesale' : 'e.g. Ramesh Kumar',
+                        vend ? 'e.g. ABC Wholesale' : 'e.g. John Traders',
                     filled: true,
                     fillColor: colors.inputFill,
                     border: OutlineInputBorder(
@@ -129,8 +128,8 @@ Future<Customer?> showCustomerFormSheet({
                   decoration: InputDecoration(
                     labelText: 'Address / Note (Optional)',
                     hintText: vend
-                        ? 'e.g. Rice & Dal supplier • APMC'
-                        : 'e.g. Monthly khata • Temple St',
+                        ? 'e.g. Rice & Oil supplier'
+                        : 'e.g. Monthly account • Main St',
                     filled: true,
                     fillColor: colors.inputFill,
                     border: OutlineInputBorder(
@@ -428,7 +427,7 @@ Future<bool?> showLedgerEntrySheet({
                     ButtonSegment(
                       value: LedgerEntryType.credit,
                       label: Text(
-                          vend ? 'Stock Bill' : 'Credit (Udhar)',
+                          vend ? 'Stock Bill' : 'Credit Given',
                           style: const TextStyle(fontSize: 12)),
                       icon: Icon(
                         vend
@@ -440,7 +439,7 @@ Future<bool?> showLedgerEntrySheet({
                     ButtonSegment(
                       value: LedgerEntryType.payment,
                       label: Text(
-                          vend ? 'Paid Vendor' : 'Payment (Jama)',
+                          vend ? 'Paid Vendor' : 'Payment Received',
                           style: const TextStyle(fontSize: 12)),
                       icon: const Icon(Icons.check_circle_outline_rounded,
                           size: 16),
@@ -530,7 +529,7 @@ Future<bool?> showLedgerEntrySheet({
                         TextField(
                           controller: voiceCtrl,
                           decoration: InputDecoration(
-                            hintText: 'e.g. Ramesh 200 rice and oil',
+                            hintText: 'e.g. Ravi 200 rice and oil',
                             filled: true,
                             fillColor: colors.card,
                             border: OutlineInputBorder(
@@ -981,10 +980,10 @@ Future<bool?> showLedgerEntrySheet({
                     existing != null
                         ? 'Update Entry'
                         : (isCredit
-                            ? (vend ? 'Save Stock Bill' : 'Save Credit (Udhar)')
+                            ? (vend ? 'Save Stock Bill' : 'Save Credit')
                             : (vend
                                 ? 'Save Vendor Payment'
-                                : 'Save Payment (Jama)')),
+                                : 'Save Payment')),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1179,441 +1178,4 @@ Future<void> showWhatsAppReminderSheet({
       );
     },
   );
-}
-
-enum _AuthSheetMode { signIn, signUp, resetPassword }
-
-Future<void> showCloudAuthSheet({
-  required BuildContext context,
-  required WidgetRef ref,
-}) async {
-  final cloud = ref.read(cloudSyncProvider);
-  final apiCtrl = TextEditingController(text: cloud.apiUrl);
-  final nameCtrl = TextEditingController();
-  final emailCtrl = TextEditingController();
-  final passwordCtrl = TextEditingController();
-  final otpCtrl = TextEditingController();
-
-  var mode = _AuthSheetMode.signIn;
-  var otpSent = false;
-  var showServerField = false;
-  String? localError;
-  String? infoMsg;
-
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) {
-      return StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final colors = AppColors.of(ctx);
-          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-          final state = ref.watch(cloudSyncProvider);
-
-          Future<void> saveApiIfChanged() async {
-            final next = apiCtrl.text.trim();
-            if (next.isNotEmpty) {
-              await ref.read(cloudSyncProvider.notifier).setApiUrl(next);
-            }
-          }
-
-          Future<void> handleSendOtp() async {
-            await saveApiIfChanged();
-            setSheetState(() {
-              localError = null;
-              infoMsg = null;
-            });
-            final email = emailCtrl.text.trim();
-            if (mode == _AuthSheetMode.signUp) {
-              final name = nameCtrl.text.trim();
-              if (name.isEmpty || !email.contains('@')) {
-                setSheetState(
-                  () => localError = 'Enter your name and a valid email address.',
-                );
-                return;
-              }
-              final ok = await ref
-                  .read(cloudSyncProvider.notifier)
-                  .sendSignupOtp(name: name, email: email);
-              if (!ctx.mounted) return;
-              if (ok) {
-                setSheetState(() {
-                  otpSent = true;
-                  infoMsg = '6-digit verification code sent to $email.';
-                });
-              } else {
-                setSheetState(
-                  () => localError =
-                      ref.read(cloudSyncProvider).errorMessage ??
-                          'Could not send OTP.',
-                );
-              }
-            } else if (mode == _AuthSheetMode.resetPassword) {
-              if (!email.contains('@')) {
-                setSheetState(() => localError = 'Enter a valid email address.');
-                return;
-              }
-              final ok = await ref
-                  .read(cloudSyncProvider.notifier)
-                  .forgotPassword(email);
-              if (!ctx.mounted) return;
-              if (ok) {
-                setSheetState(() {
-                  otpSent = true;
-                  infoMsg = 'If registered, a reset code was sent to $email.';
-                });
-              } else {
-                setSheetState(
-                  () => localError =
-                      ref.read(cloudSyncProvider).errorMessage ??
-                          'Request failed.',
-                );
-              }
-            }
-          }
-
-          Future<void> handleSubmit() async {
-            await saveApiIfChanged();
-            setSheetState(() {
-              localError = null;
-              infoMsg = null;
-            });
-            final email = emailCtrl.text.trim();
-            final password = passwordCtrl.text;
-
-            if (mode == _AuthSheetMode.signIn) {
-              if (!email.contains('@') || password.isEmpty) {
-                setSheetState(
-                  () => localError = 'Enter your email and password.',
-                );
-                return;
-              }
-              final ok = await ref
-                  .read(cloudSyncProvider.notifier)
-                  .login(email: email, password: password);
-              if (!ctx.mounted) return;
-              if (ok) {
-                Navigator.pop(ctx);
-                showAppToast(context, 'Signed in to PattuBook Cloud!');
-              } else {
-                setSheetState(
-                  () => localError =
-                      ref.read(cloudSyncProvider).errorMessage ?? 'Login failed.',
-                );
-              }
-              return;
-            }
-
-            if (mode == _AuthSheetMode.signUp) {
-              if (!otpSent) {
-                await handleSendOtp();
-                return;
-              }
-              final otp = otpCtrl.text.trim();
-              if (otp.length != 6 || password.length < 6) {
-                setSheetState(
-                  () => localError =
-                      'Enter the 6-digit OTP and a password (6+ chars).',
-                );
-                return;
-              }
-              final ok = await ref.read(cloudSyncProvider.notifier).register(
-                    name: nameCtrl.text.trim(),
-                    email: email,
-                    password: password,
-                    otp: otp,
-                  );
-              if (!ctx.mounted) return;
-              if (ok) {
-                Navigator.pop(ctx);
-                showAppToast(context, 'Cloud account created!');
-              } else {
-                setSheetState(
-                  () => localError =
-                      ref.read(cloudSyncProvider).errorMessage ??
-                          'Registration failed.',
-                );
-              }
-              return;
-            }
-
-            if (!otpSent) {
-              await handleSendOtp();
-              return;
-            }
-            final otp = otpCtrl.text.trim();
-            if (otp.length != 6 || password.length < 6) {
-              setSheetState(
-                () => localError =
-                    'Enter the 6-digit reset OTP and new password (6+ chars).',
-              );
-              return;
-            }
-            final ok = await ref.read(cloudSyncProvider.notifier).resetPassword(
-                  email: email,
-                  otp: otp,
-                  newPassword: password,
-                );
-            if (!ctx.mounted) return;
-            if (ok) {
-              setSheetState(() {
-                mode = _AuthSheetMode.signIn;
-                otpSent = false;
-                otpCtrl.clear();
-                passwordCtrl.clear();
-                infoMsg = 'Password updated! Sign in with your new password.';
-              });
-            } else {
-              setSheetState(
-                () => localError =
-                    ref.read(cloudSyncProvider).errorMessage ??
-                        'Could not reset password.',
-              );
-            }
-          }
-
-          return Container(
-            padding: EdgeInsets.fromLTRB(
-              18,
-              14,
-              18,
-              bottomInset + MediaQuery.of(ctx).padding.bottom + 20,
-            ),
-            decoration: BoxDecoration(
-              color: colors.card,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Cloud Backup Account',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    'Optional Cloudflare D1 sync. Local offline ledger stays free & unlimited.',
-                    style: TextStyle(fontSize: 11.5, color: colors.textMuted),
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<_AuthSheetMode>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: _AuthSheetMode.signIn,
-                        label: Text('Sign In', style: TextStyle(fontSize: 11)),
-                      ),
-                      ButtonSegment(
-                        value: _AuthSheetMode.signUp,
-                        label: Text('Sign Up', style: TextStyle(fontSize: 11)),
-                      ),
-                      ButtonSegment(
-                        value: _AuthSheetMode.resetPassword,
-                        label: Text('Reset', style: TextStyle(fontSize: 11)),
-                      ),
-                    ],
-                    selected: {mode},
-                    onSelectionChanged: (sel) {
-                      if (sel.isEmpty) return;
-                      setSheetState(() {
-                        mode = sel.first;
-                        otpSent = false;
-                        localError = null;
-                        infoMsg = null;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  if (mode == _AuthSheetMode.signUp) ...[
-                    TextField(
-                      controller: nameCtrl,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: 'Merchant / Owner Name',
-                        filled: true,
-                        fillColor: colors.inputFill,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  TextField(
-                    controller: emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      labelText: 'Email Address',
-                      hintText: 'merchant@example.com',
-                      filled: true,
-                      fillColor: colors.inputFill,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                  if ((mode == _AuthSheetMode.signIn) ||
-                      (mode != _AuthSheetMode.signIn && otpSent)) ...[
-                    if (mode != _AuthSheetMode.signIn) ...[
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: otpCtrl,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
-                        decoration: InputDecoration(
-                          labelText: '6-Digit Email OTP',
-                          counterText: '',
-                          filled: true,
-                          fillColor: colors.inputFill,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: passwordCtrl,
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        labelText: mode == _AuthSheetMode.resetPassword
-                            ? 'New Password (6+ chars)'
-                            : 'Password',
-                        filled: true,
-                        fillColor: colors.inputFill,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (localError != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: colors.dangerBg,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        localError!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: colors.dangerText,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (infoMsg != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: colors.emeraldBg,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: colors.emeraldBorder),
-                      ),
-                      child: Text(
-                        infoMsg!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: colors.emeraldText,
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppPalette.emerald600,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    onPressed: state.busy ? null : handleSubmit,
-                    child: Text(
-                      state.busy
-                          ? 'Please wait...'
-                          : (mode == _AuthSheetMode.signIn
-                              ? 'Sign In'
-                              : (otpSent
-                                  ? (mode == _AuthSheetMode.signUp
-                                      ? 'Verify & Create Account'
-                                      : 'Update Password')
-                                  : 'Send 6-Digit Email OTP')),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  if (mode != _AuthSheetMode.signIn && otpSent)
-                    TextButton(
-                      onPressed: state.busy ? null : handleSendOtp,
-                      child: const Text('Resend OTP Code'),
-                    ),
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => setSheetState(
-                        () => showServerField = !showServerField,
-                      ),
-                      child: Text(
-                        showServerField
-                            ? 'Hide Worker URL'
-                            : 'Configure Cloudflare Worker URL',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: colors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (showServerField) ...[
-                    TextField(
-                      controller: apiCtrl,
-                      keyboardType: TextInputType.url,
-                      decoration: InputDecoration(
-                        labelText: 'Cloudflare Worker URL',
-                        hintText: kDefaultCloudApiUrl,
-                        filled: true,
-                        fillColor: colors.inputFill,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    },
-  );
-
-  apiCtrl.dispose();
-  nameCtrl.dispose();
-  emailCtrl.dispose();
-  passwordCtrl.dispose();
-  otpCtrl.dispose();
 }

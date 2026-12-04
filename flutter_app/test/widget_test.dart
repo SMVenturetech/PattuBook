@@ -5,7 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pattubook/main.dart';
 
 void main() {
-  testWidgets('PattuBookApp renders Customers and Vendors dashboard',
+  testWidgets(
+      'PattuBookApp starts clean without dummy data and opens Login module',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -24,17 +25,22 @@ void main() {
     expect(find.text('PattuBook'), findsOneWidget);
     expect(find.text('RECEIVABLE (CUSTOMERS)'), findsOneWidget);
     expect(find.text('PAYABLE (VENDORS)'), findsOneWidget);
+    expect(find.text('Customers (0)'), findsOneWidget);
+    expect(find.text('Vendors (0)'), findsOneWidget);
+    expect(find.text('No matching customers'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Ramesh Kumar'),
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Ramesh Kumar'), findsOneWidget);
-
-    await tester.tap(find.textContaining('Vendors ('));
+    await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
-    expect(find.text('Annapurna Wholesale'), findsOneWidget);
+
+    expect(find.text('PattuBook Account'), findsOneWidget);
+    expect(find.text('Email + 4-Digit PIN'), findsOneWidget);
+
+    await tester.tap(find.text('Sign Up'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shop Name *'), findsOneWidget);
+    expect(find.text('4-Digit Quick Login PIN *'), findsOneWidget);
+    expect(find.text('Random'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

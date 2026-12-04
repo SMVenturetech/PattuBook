@@ -10,8 +10,12 @@ export type PlanKind = 'free' | 'pro';
 export interface UserRow {
   id: string;
   name: string;
+  shop_name?: string;
+  phone?: string;
+  upi_id?: string;
   email: string;
   password_hash: string;
+  pin_hash?: string;
   plan: PlanKind;
   plan_expires_at: string | null;
   created_at: string;
@@ -20,6 +24,10 @@ export interface UserRow {
 export interface PublicUser {
   id: string;
   name: string;
+  shopName: string;
+  phone: string;
+  upiId: string;
+  hasPin: boolean;
   email: string;
   plan: PlanKind;
   planExpiresAt: string | null;

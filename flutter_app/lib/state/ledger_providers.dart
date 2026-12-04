@@ -207,17 +207,6 @@ class LedgerNotifier extends StateNotifier<LedgerState> {
     await _persist();
   }
 
-  Future<void> resetSampleData() async {
-    final snap = LocalLedgerStorage.createSampleSnapshot();
-    state = LedgerState(
-      initializing: false,
-      shop: snap.shop,
-      customers: snap.customers,
-      entries: snap.entries,
-    );
-    await _persist();
-  }
-
   Future<void> clearAllData() async {
     state = state.copyWith(
       customers: const [],
@@ -362,8 +351,12 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
 
   Future<bool> register({
     required String name,
+    required String shopName,
+    required String phone,
+    required String upiId,
     required String email,
     required String password,
+    required String pin,
     required String otp,
   }) async {
     state = state.copyWith(busy: true, clearError: true);
@@ -371,10 +364,15 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
       final res = await _service.register(
         apiUrl: state.apiUrl,
         name: name,
+        shopName: shopName,
+        phone: phone,
+        upiId: upiId,
         email: email,
         password: password,
+        pin: pin,
         otp: otp,
       );
+      await _ref.read(ledgerProvider.notifier).updateShop(res.shop);
       state = state.copyWith(
         busy: false,
         token: res.token,
@@ -391,7 +389,8 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
 
   Future<bool> login({
     required String email,
-    required String password,
+    String? password,
+    String? pin,
   }) async {
     state = state.copyWith(busy: true, clearError: true);
     try {
@@ -399,6 +398,7 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
         apiUrl: state.apiUrl,
         email: email,
         password: password,
+        pin: pin,
       );
       state = state.copyWith(
         busy: false,
@@ -406,6 +406,14 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
         user: res.user,
         clearError: true,
       );
+      final currentLedger = _ref.read(ledgerProvider);
+      if (currentLedger.customers.isEmpty && currentLedger.entries.isEmpty) {
+        await pullFromCloud();
+      } else if (res.shop != null &&
+          currentLedger.shop.shopName == 'My Store' &&
+          currentLedger.shop.phone.isEmpty) {
+        await _ref.read(ledgerProvider.notifier).updateShop(res.shop!);
+      }
       await refreshPlan(silent: true);
       return true;
     } catch (e) {
@@ -458,6 +466,10 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
           : CloudUser(
               id: state.user!.id,
               name: state.user!.name,
+              shopName: state.user!.shopName,
+              phone: state.user!.phone,
+              upiId: state.user!.upiId,
+              hasPin: state.user!.hasPin,
               email: state.user!.email,
               plan: status.plan,
               planExpiresAt: status.planExpiresAt,

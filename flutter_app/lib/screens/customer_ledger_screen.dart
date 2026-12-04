@@ -620,8 +620,8 @@ class _TimelineRow extends StatelessWidget {
             ? 'Stock Bill'
             : 'Paid • ${entry.paymentMode.isNotEmpty ? entry.paymentMode : 'Cash'}')
         : (isCredit
-            ? 'Udhar • Credit'
-            : 'Jama • ${entry.paymentMode.isNotEmpty ? entry.paymentMode : 'Cash'}');
+            ? 'Credit Given'
+            : 'Payment • ${entry.paymentMode.isNotEmpty ? entry.paymentMode : 'Cash'}');
 
     return InkWell(
       onTap: onTap,
