@@ -813,48 +813,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         const SizedBox(height: 12),
         Row(
           children: [
-            _FilterChipBtn(
-              label: 'All',
-              active: activeFilter == 'all',
-              activeColor:
-                  isVendTab ? AppPalette.indigo600 : AppPalette.emerald600,
-              onTap: () => setState(() {
-                if (isVendTab) {
-                  _vendorFilter = 'all';
-                } else {
-                  _customerFilter = 'all';
-                }
-              }),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _FilterChipBtn(
+                      label: 'All',
+                      active: activeFilter == 'all',
+                      activeColor: isVendTab
+                          ? AppPalette.indigo600
+                          : AppPalette.emerald600,
+                      onTap: () => setState(() {
+                        if (isVendTab) {
+                          _vendorFilter = 'all';
+                        } else {
+                          _customerFilter = 'all';
+                        }
+                      }),
+                    ),
+                    const SizedBox(width: 6),
+                    _FilterChipBtn(
+                      label: isVendTab ? 'To Pay' : 'Due',
+                      active: activeFilter == 'due',
+                      activeColor: isVendTab
+                          ? AppPalette.indigo600
+                          : AppPalette.emerald600,
+                      onTap: () => setState(() {
+                        if (isVendTab) {
+                          _vendorFilter = 'due';
+                        } else {
+                          _customerFilter = 'due';
+                        }
+                      }),
+                    ),
+                    const SizedBox(width: 6),
+                    _FilterChipBtn(
+                      label: 'Settled',
+                      active: activeFilter == 'settled',
+                      activeColor: isVendTab
+                          ? AppPalette.indigo600
+                          : AppPalette.emerald600,
+                      onTap: () => setState(() {
+                        if (isVendTab) {
+                          _vendorFilter = 'settled';
+                        } else {
+                          _customerFilter = 'settled';
+                        }
+                      }),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(width: 6),
-            _FilterChipBtn(
-              label: isVendTab ? 'To Pay' : 'Due',
-              active: activeFilter == 'due',
-              activeColor:
-                  isVendTab ? AppPalette.indigo600 : AppPalette.emerald600,
-              onTap: () => setState(() {
-                if (isVendTab) {
-                  _vendorFilter = 'due';
-                } else {
-                  _customerFilter = 'due';
-                }
-              }),
-            ),
-            const SizedBox(width: 6),
-            _FilterChipBtn(
-              label: 'Settled',
-              active: activeFilter == 'settled',
-              activeColor:
-                  isVendTab ? AppPalette.indigo600 : AppPalette.emerald600,
-              onTap: () => setState(() {
-                if (isVendTab) {
-                  _vendorFilter = 'settled';
-                } else {
-                  _customerFilter = 'settled';
-                }
-              }),
-            ),
-            const Spacer(),
+            const SizedBox(width: 8),
             FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor:
@@ -865,6 +877,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                   side: BorderSide(
@@ -2027,63 +2040,73 @@ class _BottomNavBar extends StatelessWidget {
         child: SizedBox(
           height: 68,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _NavItem(
-                icon: Icons.menu_book_rounded,
-                label: 'Ledger',
-                active: activeIndex == 0,
-                onTap: () => onSelect(0),
+              Expanded(
+                child: _NavItem(
+                  icon: Icons.menu_book_rounded,
+                  label: 'Ledger',
+                  active: activeIndex == 0,
+                  onTap: () => onSelect(0),
+                ),
               ),
-              _NavItem(
-                icon: Icons.receipt_long_rounded,
-                label: 'Invoices',
-                active: activeIndex == 1,
-                onTap: () => onSelect(1),
+              Expanded(
+                child: _NavItem(
+                  icon: Icons.receipt_long_rounded,
+                  label: 'Invoices',
+                  active: activeIndex == 1,
+                  onTap: () => onSelect(1),
+                ),
               ),
-              Transform.translate(
-                offset: const Offset(0, -14),
-                child: InkWell(
-                  onTap: onAddTap,
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppPalette.emerald600, AppPalette.teal500],
-                        begin: Alignment.bottomLeft,
-                        end: Alignment.topRight,
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: colors.bg, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppPalette.emerald600.withOpacity(0.35),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Transform.translate(
+                  offset: const Offset(0, -14),
+                  child: InkWell(
+                    onTap: onAddTap,
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [AppPalette.emerald600, AppPalette.teal500],
+                          begin: Alignment.bottomLeft,
+                          end: Alignment.topRight,
                         ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.add_rounded,
-                      color: Colors.white,
-                      size: 30,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: colors.bg, width: 4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppPalette.emerald600.withOpacity(0.35),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.add_rounded,
+                        color: Colors.white,
+                        size: 30,
+                      ),
                     ),
                   ),
                 ),
               ),
-              _NavItem(
-                icon: Icons.show_chart_rounded,
-                label: 'Activity',
-                active: activeIndex == 2,
-                onTap: () => onSelect(2),
+              Expanded(
+                child: _NavItem(
+                  icon: Icons.show_chart_rounded,
+                  label: 'Activity',
+                  active: activeIndex == 2,
+                  onTap: () => onSelect(2),
+                ),
               ),
-              _NavItem(
-                icon: Icons.settings_rounded,
-                label: 'Settings',
-                active: activeIndex == 3,
-                onTap: () => onSelect(3),
+              Expanded(
+                child: _NavItem(
+                  icon: Icons.settings_rounded,
+                  label: 'Settings',
+                  active: activeIndex == 3,
+                  onTap: () => onSelect(3),
+                ),
               ),
             ],
           ),
@@ -2114,18 +2137,22 @@ class _NavItem extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 22, color: color),
             const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: color,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
               ),
             ),
           ],
