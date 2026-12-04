@@ -1,0 +1,98 @@
+name: Build PattuBook APK
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'flutter_app/**'
+      - '.github/workflows/build_apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.x'
+          channel: 'stable'
+          cache: true
+
+      - name: Prepare Android Scaffold and Dependencies
+        working-directory: ./flutter_app
+        run: |
+          cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak || true
+          cp android/app/build.gradle /tmp/build.gradle.bak || true
+          cp android/app/src/main/kotlin/com/smventure/pattubook/MainActivity.kt /tmp/MainActivity.kt.bak || true
+          cp test/widget_test.dart /tmp/widget_test.dart.bak || true
+          flutter create . --platforms=android --org com.smventure --project-name pattubook
+          cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml || true
+          cp /tmp/build.gradle.bak android/app/build.gradle || true
+          mkdir -p android/app/src/main/kotlin/com/smventure/pattubook
+          cp /tmp/MainActivity.kt.bak android/app/src/main/kotlin/com/smventure/pattubook/MainActivity.kt || true
+          cp /tmp/widget_test.dart.bak test/widget_test.dart || true
+          flutter pub get
+
+      - name: Configure Android Release Signing (if secrets set)
+        working-directory: ./flutter_app
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ] && [ -n "${ANDROID_STORE_PASSWORD:-}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' \
+              "$ANDROID_STORE_PASSWORD" "$ANDROID_KEY_PASSWORD" "$ANDROID_KEY_ALIAS" > android/key.properties
+            echo "Configured Play Store release keystore signing."
+          else
+            echo "Notice: ANDROID_KEYSTORE_* secrets not set; building with debug signing fallback."
+          fi
+
+      - name: Run Unit & Widget Tests
+        working-directory: ./flutter_app
+        run: flutter test
+
+      - name: Build Android APK & Release AAB
+        working-directory: ./flutter_app
+        run: |
+          flutter build apk --release --build-number=${{ github.run_number }}
+          flutter build appbundle --release --build-number=${{ github.run_number }}
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PattuBook-release-apk
+          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Release App Bundle (AAB)
+        uses: actions/upload-artifact@v4
+        with:
+          name: PattuBook-release-aab
+          path: flutter_app/build/app/outputs/bundle/release/app-release.aab
+
+      - name: Publish Latest Test APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp flutter_app/build/app/outputs/flutter-apk/app-release.apk PattuBook-latest.apk
+          if gh release view latest-test >/dev/null 2>&1; then
+            gh release upload latest-test PattuBook-latest.apk --clobber
+            gh release edit latest-test --title "PattuBook Latest Test Build (#${{ github.run_number }})" --notes "Latest test APK from commit ${GITHUB_SHA::7}."
+          else
+            gh release create latest-test PattuBook-latest.apk --prerelease --title "PattuBook Latest Test Build (#${{ github.run_number }})" --notes "Latest test APK from commit ${GITHUB_SHA::7}."
+          fi

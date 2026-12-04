@@ -1,0 +1,2935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PattuBook — Digital Ledger by SMVENTURE</title>
+  <style>
+    :root {
+      --bg-outer: #e2e8f0;
+      --bg-shell: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-card: #e2e8f0;
+      --border-row: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --nav-bg: rgba(255, 255, 255, 0.96);
+      --pill-bg: rgba(226, 232, 240, 0.78);
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --slate-600: #475569;
+      --slate-800: #1e293b;
+      --slate-900: #0f172a;
+      --emerald-50: #ecfdf5;
+      --emerald-100: #d1fae5;
+      --emerald-200: #a7f3d0;
+      --emerald-600: #059669;
+      --emerald-700: #047857;
+      --teal-500: #14b8a6;
+      --teal-700: #0f766e;
+      --amber-50: #fffbeb;
+      --amber-100: #fef3c7;
+      --amber-200: #fde68a;
+      --amber-600: #d97706;
+      --amber-700: #b45309;
+      --rose-50: #fff1f2;
+      --rose-200: #fecdd3;
+      --rose-700: #be123c;
+      --indigo-50: #eef2ff;
+      --indigo-200: #c7d2fe;
+      --indigo-600: #4f46e5;
+      --indigo-700: #4338ca;
+    }
+
+    body.dark {
+      --bg-outer: #020617;
+      --bg-shell: #0b1120;
+      --bg-card: #131c31;
+      --bg-subtle: #1a2540;
+      --border-card: #26334d;
+      --border-row: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --nav-bg: rgba(19, 28, 49, 0.96);
+      --pill-bg: #1e293b;
+      --slate-50: #0f172a;
+      --slate-100: #1a2540;
+      --slate-200: #26334d;
+      --slate-400: #94a3b8;
+      --slate-500: #cbd5e1;
+      --slate-600: #e2e8f0;
+      --slate-800: #f1f5f9;
+      --slate-900: #ffffff;
+      --emerald-50: rgba(16, 185, 129, 0.16);
+      --emerald-100: rgba(16, 185, 129, 0.24);
+      --emerald-200: rgba(16, 185, 129, 0.36);
+      --emerald-700: #34d399;
+      --amber-50: rgba(245, 158, 11, 0.15);
+      --amber-100: rgba(245, 158, 11, 0.24);
+      --amber-200: rgba(245, 158, 11, 0.36);
+      --amber-700: #fbbf24;
+      --rose-50: rgba(244, 63, 94, 0.16);
+      --rose-200: rgba(244, 63, 94, 0.36);
+      --rose-700: #fb7185;
+      --indigo-50: rgba(99, 102, 241, 0.16);
+      --indigo-200: rgba(99, 102, 241, 0.36);
+      --indigo-700: #a5b4fc;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-outer);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: var(--text-primary);
+    }
+
+    .phone-shell {
+      width: 100%;
+      max-width: 430px;
+      height: 844px;
+      max-height: calc(100vh - 32px);
+      background: var(--bg-shell);
+      border-radius: 40px;
+      border: 1px solid var(--border-card);
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .main-scroll { flex: 1; overflow-y: auto; padding-bottom: 104px; }
+    .main-scroll::-webkit-scrollbar { display: none; }
+
+    .toast {
+      position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+      width: 90%; max-width: 360px; background: #0f172a; color: white;
+      padding: 12px 16px; border-radius: 16px; font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; gap: 10px; z-index: 80;
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .pad-page { padding: 18px 16px 0; }
+    .stack-5 > * + * { margin-top: 16px; }
+    .stack-4 > * + * { margin-top: 12px; }
+    .stack-3 > * + * { margin-top: 9px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .row-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .avatar-sq {
+      width: 40px; height: 40px; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: white; flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 22px;
+      padding: 16px;
+    }
+
+    .list-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 22px;
+      overflow: hidden;
+    }
+
+    .list-row {
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border-row);
+      cursor: pointer;
+    }
+    .list-row:first-child { border-top: none; }
+    .list-row:hover { background: var(--bg-subtle); }
+
+    .pill-tabs {
+      background: var(--pill-bg);
+      padding: 4px;
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .pill-tabs.three { grid-template-columns: repeat(3, 1fr); }
+    .pill-tab {
+      border: none;
+      background: transparent;
+      padding: 7px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+    }
+    .pill-tab .sub-date {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .pill-tab.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .pill-tab.active .sub-date {
+      color: var(--emerald-600);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+    .field-input:focus, .field-select:focus, .field-textarea:focus {
+      border-color: var(--emerald-600);
+    }
+
+    .btn-emerald {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 16px;
+      background: var(--emerald-600);
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-amber {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 16px;
+      background: var(--amber-600);
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-dark {
+      background: rgba(15, 23, 42, 0.35);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .btn-outline {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .notif-dot {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--amber-600);
+      border: 1.5px solid var(--bg-card);
+    }
+
+    .chip-sm {
+      border: none;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .badge-receive { background: var(--emerald-50); color: var(--emerald-700); border: 1px solid var(--emerald-200); }
+    .badge-pay { background: var(--amber-50); color: var(--amber-700); border: 1px solid var(--amber-200); }
+    .badge-vendor { background: var(--indigo-50); color: var(--indigo-700); border: 1px solid var(--indigo-200); }
+    .badge-settled { background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-card); }
+
+    .stat-box {
+      border-radius: 15px;
+      padding: 10px 11px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-subtle);
+    }
+    .stat-box.emerald { background: var(--emerald-50); border-color: var(--emerald-200); color: var(--emerald-700); }
+    .stat-box.amber { background: var(--amber-50); border-color: var(--amber-200); color: var(--amber-700); }
+
+    .matrix-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      background: var(--bg-card);
+    }
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .matrix-table th, .matrix-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-row);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .matrix-table th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .matrix-table th:first-child, .matrix-table td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: var(--bg-card);
+      z-index: 2;
+      border-right: 1px solid var(--border-row);
+    }
+    .matrix-table th:first-child {
+      background: var(--bg-subtle);
+      z-index: 3;
+    }
+    .matrix-row-click { cursor: pointer; }
+    .matrix-row-click:hover td { background: var(--bg-subtle); }
+    .cell-due {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: var(--amber-50);
+      border: 1px solid var(--amber-200);
+      color: var(--amber-700);
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cell-adv {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      color: var(--emerald-700);
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cell-ok {
+      color: var(--text-muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .bottom-nav {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      background: var(--nav-bg);
+      border-top: 1px solid var(--border-card);
+      height: 76px;
+      padding: 6px 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 20;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      min-width: 60px;
+    }
+    .nav-btn.active { color: var(--emerald-600); font-weight: 700; }
+
+    .plus-fab {
+      transform: translateY(-16px);
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--emerald-600), var(--teal-500));
+      color: white;
+      border: 4px solid var(--bg-shell);
+      font-size: 28px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(5, 150, 105, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ledger-bottom-bar {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      background: var(--nav-bg);
+      border-top: 1px solid var(--border-card);
+      padding: 12px 16px 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      z-index: 25;
+    }
+
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      display: flex;
+      align-items: flex-end;
+      z-index: 50;
+    }
+    .sheet {
+      width: 100%;
+      max-height: 92%;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sheet-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-row);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sheet-body {
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .pos { color: var(--emerald-600); }
+    .neg { color: var(--amber-600); }
+    .muted { color: var(--text-muted); }
+
+    .qr-frame {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 18px;
+      padding: 14px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .error-box {
+      background: var(--rose-50);
+      border: 1px solid var(--rose-200);
+      color: var(--rose-700);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    @media print {
+      body { background: #ffffff !important; padding: 0 !important; }
+      .phone-shell {
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+      .no-print { display: none !important; }
+      .main-scroll { overflow: visible !important; padding-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell" id="app"></div>
+
+  <script>
+    // =========================================================================
+    // Pure-JS QR Code Generator (Byte mode, ECC Level M, Versions 1..10)
+    // =========================================================================
+    const QR = (() => {
+      const EXP = new Uint8Array(512);
+      const LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x = (x << 1) ^ (x & 0x80 ? 0x11d : 0);
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+
+      function rsGenPoly(deg) {
+        let p = [1];
+        for (let i = 0; i < deg; i++) {
+          const next = new Array(p.length + 1).fill(0);
+          for (let j = 0; j < p.length; j++) {
+            next[j] ^= p[j];
+            next[j + 1] ^= gfMul(p[j], EXP[i]);
+          }
+          p = next;
+        }
+        return p;
+      }
+
+      function rsRemainder(data, ecLen) {
+        const gen = rsGenPoly(ecLen);
+        const res = data.slice();
+        for (let i = 0; i < ecLen; i++) res.push(0);
+        for (let i = 0; i < data.length; i++) {
+          const factor = res[i];
+          if (factor !== 0) {
+            for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], factor);
+          }
+        }
+        return res.slice(data.length);
+      }
+
+      const SPECS = [
+        null,
+        [1, 26, 10, [[1, 16]], []],
+        [2, 44, 16, [[1, 28]], [6, 18]],
+        [3, 70, 26, [[1, 44]], [6, 22]],
+        [4, 100, 18, [[2, 32]], [6, 26]],
+        [5, 134, 24, [[2, 43]], [6, 30]],
+        [6, 172, 16, [[4, 27]], [6, 34]],
+        [7, 196, 18, [[4, 31]], [6, 22, 38]],
+        [8, 242, 22, [[2, 38], [2, 39]], [6, 24, 42]],
+        [9, 292, 22, [[3, 36], [2, 37]], [6, 26, 46]],
+        [10, 346, 26, [[4, 43], [1, 44]], [6, 28, 50]],
+      ];
+
+      function encodeData(bytes) {
+        let spec = null;
+        for (let v = 1; v < SPECS.length; v++) {
+          const s = SPECS[v];
+          const dataCap = s[3].reduce((sum, [cnt, dcw]) => sum + cnt * dcw, 0);
+          const headerBits = 4 + (v <= 9 ? 8 : 16);
+          if (Math.ceil((headerBits + bytes.length * 8) / 8) <= dataCap) { spec = s; break; }
+        }
+        if (!spec) spec = SPECS[10];
+        const [ver, , ecPerBlock, groups] = spec;
+        const dataCap = groups.reduce((sum, [cnt, dcw]) => sum + cnt * dcw, 0);
+        const bits = [];
+        const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, ver <= 9 ? 8 : 16);
+        for (const b of bytes) pushBits(b, 8);
+        const maxBits = dataCap * 8;
+        for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+        const padBytes = [0xec, 0x11];
+        let pi = 0;
+        while (bits.length < maxBits) { pushBits(padBytes[pi % 2], 8); pi++; }
+
+        const dataCw = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+          dataCw.push(b);
+        }
+
+        const dataBlocks = [], ecBlocks = [];
+        let offset = 0;
+        for (const [cnt, dcw] of groups) {
+          for (let c = 0; c < cnt; c++) {
+            const blk = dataCw.slice(offset, offset + dcw);
+            offset += dcw;
+            dataBlocks.push(blk);
+            ecBlocks.push(rsRemainder(blk, ecPerBlock));
+          }
+        }
+
+        const interleaved = [];
+        const maxD = Math.max(...dataBlocks.map(b => b.length));
+        for (let i = 0; i < maxD; i++) for (const b of dataBlocks) if (i < b.length) interleaved.push(b[i]);
+        for (let i = 0; i < ecPerBlock; i++) for (const b of ecBlocks) if (i < b.length) interleaved.push(b[i]);
+        return { ver, codewords: interleaved, align: spec[4] };
+      }
+
+      function makeMatrix(ver, alignPos) {
+        const n = ver * 4 + 17;
+        const m = Array.from({ length: n }, () => new Int8Array(n).fill(-1));
+        const fn = Array.from({ length: n }, () => new Uint8Array(n));
+        const setFn = (r, c, v) => { if (r >= 0 && r < n && c >= 0 && c < n) { m[r][c] = v ? 1 : 0; fn[r][c] = 1; } };
+
+        const placeFinder = (tr, tc) => {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = tr + r, cc = tc + c;
+              if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+              const on = (r >= 0 && r <= 6 && c >= 0 && c <= 6) &&
+                (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+              setFn(rr, cc, on);
+            }
+          }
+        };
+        placeFinder(0, 0);
+        placeFinder(0, n - 7);
+        placeFinder(n - 7, 0);
+
+        for (const ar of alignPos) {
+          for (const ac of alignPos) {
+            if ((ar <= 8 && ac <= 8) || (ar <= 8 && ac >= n - 9) || (ar >= n - 9 && ac <= 8)) continue;
+            for (let r = -2; r <= 2; r++) {
+              for (let c = -2; c <= 2; c++) setFn(ar + r, ac + c, Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0));
+            }
+          }
+        }
+
+        for (let i = 8; i < n - 8; i++) {
+          if (!fn[6][i]) setFn(6, i, i % 2 === 0);
+          if (!fn[i][6]) setFn(i, 6, i % 2 === 0);
+        }
+        setFn(n - 8, 8, 1);
+
+        for (let i = 0; i < 9; i++) {
+          if (!fn[8][i]) { m[8][i] = 0; fn[8][i] = 1; }
+          if (!fn[i][8]) { m[i][8] = 0; fn[i][8] = 1; }
+        }
+        for (let i = 0; i < 8; i++) {
+          if (!fn[8][n - 1 - i]) { m[8][n - 1 - i] = 0; fn[8][n - 1 - i] = 1; }
+          if (!fn[n - 1 - i][8]) { m[n - 1 - i][8] = 0; fn[n - 1 - i][8] = 1; }
+        }
+        if (ver >= 7) {
+          let vInfo = ver << 12, rem = vInfo;
+          for (let i = 17; i >= 12; i--) if ((rem >> i) & 1) rem ^= 0x1f25 << (i - 12);
+          vInfo |= rem;
+          for (let i = 0; i < 18; i++) {
+            const bit = (vInfo >> i) & 1;
+            const r = Math.floor(i / 3), c = n - 11 + (i % 3);
+            setFn(r, c, bit); setFn(c, r, bit);
+          }
+        }
+        return { n, m, fn };
+      }
+
+      function applyFormat(m, n, mask) {
+        let d = (0b00 << 3) | mask, rem = d << 10;
+        for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
+        const fb = ((d << 10) | rem) ^ 0x5412;
+        for (let i = 0; i < 15; i++) {
+          const bit = (fb >> i) & 1;
+          if (i < 6) m[8][i] = bit; else if (i < 8) m[8][i + 1] = bit; else m[8][n - 15 + i] = bit;
+          if (i < 8) m[n - 1 - i][8] = bit; else if (i < 9) m[7][8] = bit; else m[14 - i][8] = bit;
+        }
+      }
+
+      function maskCond(mask, r, c) {
+        switch (mask) {
+          case 0: return (r + c) % 2 === 0;
+          case 1: return r % 2 === 0;
+          case 2: return c % 3 === 0;
+          case 3: return (r + c) % 3 === 0;
+          case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+          case 5: return ((r * c) % 2 + (r * c) % 3) === 0;
+          case 6: return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+          case 7: return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+        }
+        return false;
+      }
+
+      function penalty(m, n) {
+        let s = 0;
+        for (let r = 0; r < n; r++) {
+          let run = 1;
+          for (let c = 1; c < n; c++) { if (m[r][c] === m[r][c - 1]) { run++; if (run === 5) s += 3; else if (run > 5) s += 1; } else run = 1; }
+        }
+        for (let c = 0; c < n; c++) {
+          let run = 1;
+          for (let r = 1; r < n; r++) { if (m[r][c] === m[r - 1][c]) { run++; if (run === 5) s += 3; else if (run > 5) s += 1; } else run = 1; }
+        }
+        for (let r = 0; r < n - 1; r++) {
+          for (let c = 0; c < n - 1; c++) { const v = m[r][c]; if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) s += 3; }
+        }
+        return s;
+      }
+
+      function renderSvg(text, size = 180) {
+        const bytes = Array.from(new TextEncoder().encode(text));
+        const { ver, codewords, align } = encodeData(bytes);
+        const { n, m: base, fn } = makeMatrix(ver, align);
+        let bitIdx = 0, up = true;
+        const totalBits = codewords.length * 8;
+        for (let col = n - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let i = 0; i < n; i++) {
+            const r = up ? n - 1 - i : i;
+            for (const dc of [0, -1]) {
+              const c = col + dc;
+              if (!fn[r][c]) {
+                let bit = 0;
+                if (bitIdx < totalBits) { bit = (codewords[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1; bitIdx++; }
+                base[r][c] = bit;
+              }
+            }
+          }
+          up = !up;
+        }
+        let bestScore = Infinity, bestM = null;
+        for (let mask = 0; mask < 8; mask++) {
+          const cand = base.map(row => Int8Array.from(row));
+          for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (!fn[r][c] && maskCond(mask, r, c)) cand[r][c] ^= 1;
+          applyFormat(cand, n, mask);
+          const sc = penalty(cand, n);
+          if (sc < bestScore) { bestScore = sc; bestM = cand; }
+        }
+        const quiet = 2, dim = n + quiet * 2;
+        let paths = '';
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (bestM[r][c] === 1) paths += `M${c + quiet},${r + quiet}h1v1h-1z`;
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${dim} ${dim}" shape-rendering="crispEdges"><rect width="${dim}" height="${dim}" fill="#ffffff"/><path d="${paths}" fill="#0f172a"/></svg>`;
+      }
+
+      return { renderSvg };
+    })();
+
+    // =========================================================================
+    // Storage & Multi-Month Sample Data (Customers + Vendors)
+    // =========================================================================
+    const STORE_KEY = 'pattubook_web_v4';
+    const THEME_KEY = 'pattubook_web_theme';
+
+    function isoDaysAgo(days, hour = 11, min = 30) {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      d.setHours(hour, min, 0, 0);
+      return d.toISOString();
+    }
+
+    function isoMonthsAgo(monthsAgo, day, hour = 14, min = 15) {
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth() - monthsAgo, day, hour, min, 0, 0);
+      return d.toISOString();
+    }
+
+    function createSampleStore() {
+      return {
+        shop: {
+          shopName: 'Sri Lakshmi Kirana & General Store',
+          phone: '9845012345',
+          upiId: 'lakshmistore@okaxis',
+        },
+        customers: [
+          // Customers (partyType: 'customer')
+          { id: 'c1', partyType: 'customer', name: 'Ramesh Kumar', phone: '9845112233', note: 'Regular monthly khata • Near Temple St', dueType: 'monthly_day', dueDay: 7, createdAt: isoMonthsAgo(4, 2) },
+          { id: 'c2', partyType: 'customer', name: 'Anita Textiles', phone: '9900223344', note: 'Bulk tea & snacks account', dueType: 'monthly_day', dueDay: 5, createdAt: isoMonthsAgo(4, 10) },
+          { id: 'c3', partyType: 'customer', name: 'Suresh Auto Works', phone: '9740119988', note: 'Weekly settlement every Saturday', dueType: 'weekly_day', dueDay: 6, createdAt: isoDaysAgo(25) },
+          { id: 'c4', partyType: 'customer', name: 'Meena Hostel', phone: '9611554433', note: 'Monthly grocery & rice bags', dueType: 'monthly_day', dueDay: 10, createdAt: isoMonthsAgo(4, 5) },
+          { id: 'c5', partyType: 'customer', name: 'Karthik Rao', phone: '', note: 'Walk-in regular (no WhatsApp)', dueType: 'none', dueDay: 5, createdAt: isoDaysAgo(20) },
+
+          // Vendors (partyType: 'vendor' — suppliers serving the shop)
+          { id: 'v1', partyType: 'vendor', name: 'Annapurna Wholesale', phone: '9844001122', note: 'Rice, Atta & Dal supplier • APMC Yard', dueType: 'monthly_day', dueDay: 5, createdAt: isoMonthsAgo(4, 1) },
+          { id: 'v2', partyType: 'vendor', name: 'Nandini Dairy Agency', phone: '9901122334', note: 'Daily morning milk & curd supply', dueType: 'weekly_day', dueDay: 0, createdAt: isoMonthsAgo(2, 5) },
+          { id: 'v3', partyType: 'vendor', name: 'Sri Balaji Oil Mill', phone: '', note: 'Cooking oil tins • Settled weekly', dueType: 'none', dueDay: 5, createdAt: isoDaysAgo(30) },
+        ],
+        entries: [
+          // Customer entries (Aug, Nov, Dec)
+          { id: 'e_aug1', customerId: 'c1', type: 'credit', amountPaise: 95000, itemDetails: 'Festival Dry Fruits & Ghee 1L', qtyNote: 'Bill #072', paymentMode: '', createdAt: isoMonthsAgo(4, 14, 16, 20) },
+          { id: 'e_aug2', customerId: 'c1', type: 'payment', amountPaise: 45000, itemDetails: 'Part cash paid in Aug', qtyNote: 'Cash', paymentMode: 'Cash', createdAt: isoMonthsAgo(4, 22, 19, 10) },
+          { id: 'e_aug3', customerId: 'c2', type: 'credit', amountPaise: 120000, itemDetails: 'Bulk Sugar 25kg & Tea Dust 3kg', qtyNote: 'Bill #081', paymentMode: '', createdAt: isoMonthsAgo(4, 19, 11, 45) },
+          { id: 'e1', customerId: 'c1', type: 'credit', amountPaise: 120000, itemDetails: 'Sona Masoori Rice 25kg', qtyNote: '1 bag • Bill #104', paymentMode: '', createdAt: isoMonthsAgo(1, 18, 17, 15) },
+          { id: 'e2', customerId: 'c1', type: 'payment', amountPaise: 70000, itemDetails: 'Part payment via UPI', qtyNote: 'GPay', paymentMode: 'UPI', createdAt: isoMonthsAgo(1, 24, 12, 40) },
+          { id: 'e9', customerId: 'c4', type: 'credit', amountPaise: 520000, itemDetails: 'Rice 50kg (2 bags), Refined Oil 15L Tin, Masala Pack', qtyNote: 'Monthly ration • Bill #112', paymentMode: '', createdAt: isoMonthsAgo(1, 12, 10, 30) },
+          { id: 'e10', customerId: 'c4', type: 'payment', amountPaise: 400000, itemDetails: 'NEFT / UPI monthly clearing', qtyNote: 'PhonePe', paymentMode: 'UPI', createdAt: isoMonthsAgo(1, 26, 15, 0) },
+          { id: 'e3', customerId: 'c1', type: 'credit', amountPaise: 86000, itemDetails: 'Ashirvaad Atta 10kg, Sunflower Oil 2L, Toor Dal 2kg', qtyNote: '4 items • Bill #218', paymentMode: '', createdAt: isoDaysAgo(4, 18, 20) },
+          { id: 'e4', customerId: 'c1', type: 'credit', amountPaise: 49000, itemDetails: 'Nandini Milk coupons, Curd & Bread', qtyNote: 'Morning delivery', paymentMode: '', createdAt: isoDaysAgo(1, 9, 10) },
+          { id: 'e5', customerId: 'c2', type: 'credit', amountPaise: 145000, itemDetails: 'Red Label Tea 2kg, Sugar 5kg, Biscuits', qtyNote: 'Staff pantry • Bill #192', paymentMode: '', createdAt: isoDaysAgo(3, 16, 45) },
+          { id: 'e6', customerId: 'c2', type: 'credit', amountPaise: 100000, itemDetails: 'Mineral Water Cans (20L x 15) & Paper Cups', qtyNote: '15 cans', paymentMode: '', createdAt: isoDaysAgo(1, 13, 15) },
+          { id: 'e7', customerId: 'c3', type: 'credit', amountPaise: 62000, itemDetails: 'Cool Drinks Crate & Tea Powder', qtyNote: '2 crates', paymentMode: '', createdAt: isoDaysAgo(3, 15, 0) },
+          { id: 'e8', customerId: 'c3', type: 'payment', amountPaise: 62000, itemDetails: 'Full weekly cash settlement', qtyNote: 'Receipt #55', paymentMode: 'Cash', createdAt: isoDaysAgo(1, 20, 5) },
+          { id: 'e11', customerId: 'c4', type: 'credit', amountPaise: 312000, itemDetails: 'Idli Rava 10kg, Urad Dal 5kg, Groundnut Oil 5L, Onion 20kg', qtyNote: 'Kitchen stock • Bill #229', paymentMode: '', createdAt: isoDaysAgo(2, 11, 30) },
+          { id: 'e12', customerId: 'c5', type: 'payment', amountPaise: 100000, itemDetails: 'Monthly advance deposit', qtyNote: 'Cash', paymentMode: 'Cash', createdAt: isoDaysAgo(4, 19, 10) },
+          { id: 'e13', customerId: 'c5', type: 'credit', amountPaise: 65000, itemDetails: 'Ghee 500ml, Coffee Powder 250g, Cashews', qtyNote: '3 items', paymentMode: '', createdAt: isoDaysAgo(0, 10, 40) },
+
+          // Vendor entries (stock bills = 'credit', payments to vendor = 'payment')
+          { id: 'ev1', customerId: 'v1', type: 'credit', amountPaise: 1850000, itemDetails: 'Sona Masoori 25kg (10 bags), Toor Dal 50kg', qtyNote: 'Wholesale Inv #884', paymentMode: '', createdAt: isoMonthsAgo(1, 14, 10, 0) },
+          { id: 'ev2', customerId: 'v1', type: 'payment', amountPaise: 1200000, itemDetails: 'Bank transfer to Annapurna', qtyNote: 'RTGS/UPI', paymentMode: 'Bank', createdAt: isoMonthsAgo(1, 25, 16, 30) },
+          { id: 'ev3', customerId: 'v1', type: 'credit', amountPaise: 640000, itemDetails: 'Ashirvaad Atta 50kg & Sugar 100kg', qtyNote: 'Inv #912', paymentMode: '', createdAt: isoDaysAgo(3, 12, 15) },
+          { id: 'ev4', customerId: 'v2', type: 'credit', amountPaise: 245000, itemDetails: 'Weekly Milk & Curd Crates (7 days)', qtyNote: 'Morning route', paymentMode: '', createdAt: isoDaysAgo(2, 7, 15) },
+          { id: 'ev5', customerId: 'v2', type: 'payment', amountPaise: 150000, itemDetails: 'UPI paid to delivery agent', qtyNote: 'GPay', paymentMode: 'UPI', createdAt: isoDaysAgo(1, 8, 5) },
+          { id: 'ev6', customerId: 'v3', type: 'credit', amountPaise: 420000, itemDetails: 'Sunflower Oil 15L Tins x 2', qtyNote: '2 tins • Bill #41', paymentMode: '', createdAt: isoDaysAgo(4, 15, 45) },
+          { id: 'ev7', customerId: 'v3', type: 'payment', amountPaise: 420000, itemDetails: 'Settled in full by Cash', qtyNote: 'Receipt #41', paymentMode: 'Cash', createdAt: isoDaysAgo(2, 18, 20) },
+        ],
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.shop && Array.isArray(parsed.customers) && Array.isArray(parsed.entries)) {
+            parsed.customers.forEach(c => {
+              if (!c.partyType) c.partyType = 'customer';
+              if (!c.dueType) c.dueType = 'none';
+              if (c.dueDay == null) c.dueDay = 5;
+            });
+            return parsed;
+          }
+        }
+      } catch {}
+      const sample = createSampleStore();
+      localStorage.setItem(STORE_KEY, JSON.stringify(sample));
+      return sample;
+    }
+
+    let store = loadStore();
+    function saveStore() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+
+    function currentMonthKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    let state = {
+      tab: 'home', // 'home' | 'invoices' | 'activity' | 'settings'
+      showMatrixPage: false,
+      homePartyType: 'customer', // 'customer' | 'vendor'
+      period: 'weekly', // 'weekly' | 'monthly' | 'all'
+      customerFilter: 'all', // 'all' | 'due' | 'settled'
+      vendorFilter: 'all', // 'all' | 'due' | 'settled'
+      search: '',
+      // Matrix filters
+      matrixPartyType: 'customer', // 'customer' | 'vendor'
+      matrixGroupBy: 'month', // 'week' | 'month' | 'year' | 'day'
+      matrixCustomerId: 'all',
+      matrixSearch: '',
+      matrixUnpaidOnly: false,
+      pivotYear: 'all',
+      pivotColMode: 'month', // 'month' | 'week'
+      pivotMetric: 'fifo', // 'fifo' | 'net' | 'credit'
+      pivotSearch: '',
+      pivotUnpaidOnly: false,
+
+      activityPeriod: 'monthly',
+      activityParty: 'all', // 'all' | 'customer' | 'vendor'
+      activityType: 'all',
+      activeCustomerId: null,
+      customerPeriod: 'weekly',
+      invoiceCustomerId: store.customers[0] ? store.customers[0].id : '',
+      invoiceMode: 'month', // 'month' | 'cycle' | 'unpaid'
+      invoiceMonth: currentMonthKey(),
+      invoiceCutoffDate: new Date().toISOString().slice(0, 10),
+      modal: null,
+      toast: null,
+      theme: localStorage.getItem(THEME_KEY) || 'system',
+    };
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function isVendor(party) {
+      return party && party.partyType === 'vendor';
+    }
+
+    function fmtPaise(paise, signed = false) {
+      const abs = (Math.abs(paise) / 100).toLocaleString('en-IN', {
+        minimumFractionDigits: paise % 100 === 0 ? 0 : 2,
+        maximumFractionDigits: 2,
+      });
+      if (!signed) return '₹' + abs;
+      if (paise > 0) return '+₹' + abs;
+      if (paise < 0) return '-₹' + abs;
+      return '₹0';
+    }
+
+    function initials(name) {
+      const parts = String(name || 'C').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return 'C';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function avatarColor(key, vendor = false) {
+      const custPalette = ['#0f172a', '#059669', '#0f766e', '#d97706', '#0284c7'];
+      const vendPalette = ['#4f46e5', '#4338ca', '#7c3aed', '#334155'];
+      const pal = vendor ? vendPalette : custPalette;
+      let h = 0;
+      for (const ch of String(key || '')) h += ch.charCodeAt(0);
+      return pal[h % pal.length];
+    }
+
+    function currentWeekBounds(now = new Date()) {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      start.setDate(start.getDate() - start.getDay());
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      end.setHours(23, 59, 59, 999);
+      return { start, end };
+    }
+
+    function weekCompactLabel() {
+      const { start, end } = currentWeekBounds();
+      return `Sun ${start.getDate()}–Sat ${end.getDate()}`;
+    }
+
+    function monthCompactLabel() {
+      const now = new Date();
+      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const mon = now.toLocaleDateString('en-IN', { month: 'short' });
+      return `1–${lastDay} ${mon}`;
+    }
+
+    function fmtDateTime(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return iso;
+      const now = new Date();
+      const yest = new Date(now);
+      yest.setDate(yest.getDate() - 1);
+      const timeStr = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+      if (d.toDateString() === now.toDateString()) return `Today, ${timeStr}`;
+      if (d.toDateString() === yest.toDateString()) return `Yesterday, ${timeStr}`;
+      return `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${timeStr}`;
+    }
+
+    function fmtShortDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return iso;
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    }
+
+    function monthLabel(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    }
+
+    function weekStartSunday(date) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      d.setDate(d.getDate() - d.getDay());
+      return d;
+    }
+
+    function weekKeyOf(date) {
+      const s = weekStartSunday(date);
+      return `W:${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, '0')}-${String(s.getDate()).padStart(2, '0')}`;
+    }
+
+    function weekRangeLabelFromKey(wkKey) {
+      const [y, m, day] = wkKey.slice(2).split('-').map(Number);
+      const s = new Date(y, m - 1, day);
+      const e = new Date(y, m - 1, day + 6);
+      const sm = s.toLocaleDateString('en-IN', { month: 'short' });
+      const em = e.toLocaleDateString('en-IN', { month: 'short' });
+      return s.getMonth() === e.getMonth()
+        ? `${s.getDate()}–${e.getDate()} ${sm}`
+        : `${s.getDate()} ${sm}–${e.getDate()} ${em}`;
+    }
+
+    function shortMonthColLabel(ym) {
+      if (ym.startsWith('W:')) return weekRangeLabelFromKey(ym);
+      const [y, m] = ym.split('-').map(Number);
+      const mon = new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'short' });
+      return `${mon} '${String(y).slice(2)}`;
+    }
+
+    function availableMonths() {
+      const set = new Set([currentMonthKey()]);
+      for (const e of store.entries) {
+        const d = new Date(e.createdAt);
+        if (!isNaN(d)) set.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      }
+      return Array.from(set).sort().reverse();
+    }
+
+    function inPeriod(iso, period) {
+      if (period === 'all') return true;
+      const d = new Date(iso);
+      if (isNaN(d)) return false;
+      const now = new Date();
+      if (period === 'weekly') {
+        const { start, end } = currentWeekBounds(now);
+        return d >= start && d <= end;
+      }
+      if (period === 'monthly') {
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      }
+      return true;
+    }
+
+    function customerStats(customerId) {
+      const list = store.entries
+        .filter(e => e.customerId === customerId)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      let totalCredit = 0, totalPaid = 0;
+      let weekCredit = 0, weekPaid = 0;
+      let monthCredit = 0, monthPaid = 0;
+
+      for (const e of list) {
+        if (e.type === 'credit') totalCredit += e.amountPaise;
+        else totalPaid += e.amountPaise;
+        if (inPeriod(e.createdAt, 'weekly')) {
+          if (e.type === 'credit') weekCredit += e.amountPaise; else weekPaid += e.amountPaise;
+        }
+        if (inPeriod(e.createdAt, 'monthly')) {
+          if (e.type === 'credit') monthCredit += e.amountPaise; else monthPaid += e.amountPaise;
+        }
+      }
+      return {
+        entries: list,
+        netPaise: totalCredit - totalPaid,
+        totalCredit,
+        totalPaid,
+        week: { credit: weekCredit, paid: weekPaid, net: weekCredit - weekPaid },
+        month: { credit: monthCredit, paid: monthPaid, net: monthCredit - monthPaid },
+        lastEntry: list[0] || null,
+      };
+    }
+
+    function shopSummary() {
+      const partyById = Object.fromEntries(store.customers.map(c => [c.id, c]));
+      let allTimeReceivable = 0, allTimeCustAdvance = 0;
+      let allTimePayable = 0, allTimeVendAdvance = 0;
+      let periodReceivable = 0, periodPayable = 0;
+      let custCredit = 0, custPaid = 0;
+      let vendBills = 0, vendPaid = 0;
+
+      for (const c of store.customers) {
+        const st = customerStats(c.id);
+        if (isVendor(c)) {
+          if (st.netPaise > 0) allTimePayable += st.netPaise;
+          else if (st.netPaise < 0) allTimeVendAdvance += Math.abs(st.netPaise);
+          if (state.period === 'weekly' && st.week.net > 0) periodPayable += st.week.net;
+          else if (state.period === 'monthly' && st.month.net > 0) periodPayable += st.month.net;
+        } else {
+          if (st.netPaise > 0) allTimeReceivable += st.netPaise;
+          else if (st.netPaise < 0) allTimeCustAdvance += Math.abs(st.netPaise);
+          if (state.period === 'weekly' && st.week.net > 0) periodReceivable += st.week.net;
+          else if (state.period === 'monthly' && st.month.net > 0) periodReceivable += st.month.net;
+        }
+      }
+
+      for (const e of store.entries) {
+        if (!inPeriod(e.createdAt, state.period)) continue;
+        const p = partyById[e.customerId];
+        if (isVendor(p)) {
+          if (e.type === 'credit') vendBills += e.amountPaise; else vendPaid += e.amountPaise;
+        } else {
+          if (e.type === 'credit') custCredit += e.amountPaise; else custPaid += e.amountPaise;
+        }
+      }
+
+      return {
+        headlineReceivable: state.period === 'all' ? allTimeReceivable : periodReceivable,
+        headlinePayable: state.period === 'all' ? allTimePayable : periodPayable,
+        allTimeReceivable,
+        allTimePayable,
+        allTimeCustAdvance,
+        allTimeVendAdvance,
+        custCredit,
+        custPaid,
+        custBalanceChange: custCredit - custPaid,
+        vendBills,
+        vendPaid,
+        vendBalanceChange: vendBills - vendPaid,
+      };
+    }
+
+    // =========================================================================
+    // Matrix Builders (Scoped to Customers OR Vendors)
+    // =========================================================================
+    function periodKeyAndLabel(iso, groupBy) {
+      const d = new Date(iso);
+      if (isNaN(d)) return { key: 'unknown', label: 'Unknown' };
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      if (groupBy === 'week') {
+        const key = weekKeyOf(d);
+        return { key, label: weekRangeLabelFromKey(key) };
+      }
+      if (groupBy === 'year') return { key: String(y), label: String(y) };
+      if (groupBy === 'day') {
+        return { key: `${y}-${m}-${day}`, label: d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) };
+      }
+      return { key: `${y}-${m}`, label: d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) };
+    }
+
+    function buildPeriodMatrix() {
+      const partyById = Object.fromEntries(store.customers.map(c => [c.id, c]));
+      const buckets = new Map();
+      for (const e of store.entries) {
+        const p = partyById[e.customerId];
+        if (!p || (p.partyType || 'customer') !== state.matrixPartyType) continue;
+        if (state.matrixCustomerId !== 'all' && e.customerId !== state.matrixCustomerId) continue;
+        const { key, label } = periodKeyAndLabel(e.createdAt, state.matrixGroupBy);
+        if (!buckets.has(key)) buckets.set(key, { key, label, credit: 0, paid: 0, entries: [] });
+        const b = buckets.get(key);
+        if (e.type === 'credit') b.credit += e.amountPaise; else b.paid += e.amountPaise;
+        b.entries.push(e);
+      }
+      const q = state.matrixSearch.trim().toLowerCase();
+      return Array.from(buckets.values())
+        .map(b => ({ ...b, net: b.credit - b.paid }))
+        .filter(b => {
+          if (state.matrixUnpaidOnly && b.net <= 0) return false;
+          if (q && !b.label.toLowerCase().includes(q) && !b.key.includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => (b.key > a.key ? 1 : (b.key < a.key ? -1 : 0)));
+    }
+
+    const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    function ordinalDay(n) {
+      const s = ['th', 'st', 'nd', 'rd'];
+      const v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    }
+
+    function computeFifoCreditDetails(customerId) {
+      const entries = store.entries
+        .filter(e => e.customerId === customerId)
+        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      let remainingPaid = 0;
+      const credits = [];
+      for (const e of entries) {
+        if (e.type === 'payment') remainingPaid += e.amountPaise;
+        else credits.push({ ...e });
+      }
+      const result = [];
+      for (const c of credits) {
+        const cleared = Math.min(c.amountPaise, remainingPaid);
+        remainingPaid -= cleared;
+        const unpaidPaise = c.amountPaise - cleared;
+        result.push({ ...c, clearedPaise: cleared, unpaidPaise });
+      }
+      return { credits: result, excessAdvancePaise: remainingPaid };
+    }
+
+    function computeDueStatus(party, st) {
+      if (!party || !party.dueType || party.dueType === 'none' || st.netPaise <= 0) return null;
+      const fifo = computeFifoCreditDetails(party.id);
+      const oldestUnpaid = fifo.credits.find(c => c.unpaidPaise > 0);
+      if (!oldestUnpaid) return null;
+
+      const billDate = new Date(oldestUnpaid.createdAt);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let dueDate;
+
+      if (party.dueType === 'monthly_day') {
+        const day = Math.min(28, Math.max(1, Number(party.dueDay) || 5));
+        // Due on <day> of the month following the oldest unpaid bill
+        dueDate = new Date(billDate.getFullYear(), billDate.getMonth() + 1, day);
+      } else if (party.dueType === 'weekly_day') {
+        const targetWd = Math.min(6, Math.max(0, Number(party.dueDay) || 6));
+        const wkStart = weekStartSunday(billDate);
+        dueDate = new Date(wkStart);
+        dueDate.setDate(wkStart.getDate() + targetWd);
+        if (dueDate < new Date(billDate.getFullYear(), billDate.getMonth(), billDate.getDate())) {
+          dueDate.setDate(dueDate.getDate() + 7);
+        }
+      } else {
+        return null;
+      }
+
+      const diffDays = Math.round((today - dueDate) / 86400000);
+      const labelDate = dueDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      if (diffDays > 0) {
+        return { isOverdue: true, isDueToday: false, dueDate, label: `Overdue • ${labelDate}`, daysOverdue: diffDays, oldestUnpaid };
+      }
+      if (diffDays === 0) {
+        return { isOverdue: false, isDueToday: true, dueDate, label: `Due Today (${labelDate})`, daysOverdue: 0, oldestUnpaid };
+      }
+      return { isOverdue: false, isDueToday: false, dueDate, label: `Due ${labelDate}`, daysOverdue: diffDays, oldestUnpaid };
+    }
+
+    function getDueNotifications() {
+      const items = [];
+      for (const p of store.customers) {
+        const st = customerStats(p.id);
+        const due = computeDueStatus(p, st);
+        if (due && (due.isOverdue || due.isDueToday || due.daysOverdue >= -3)) {
+          items.push({ party: p, st, due });
+        }
+      }
+      return items.sort((a, b) => b.due.daysOverdue - a.due.daysOverdue);
+    }
+
+    function buildCustomerPivotMatrix() {
+      const partyList = store.customers.filter(c => (c.partyType || 'customer') === state.matrixPartyType);
+      const partyIds = new Set(partyList.map(c => c.id));
+      const yearsSet = new Set();
+      const colKeysSet = new Set();
+      const isWeekCols = state.pivotColMode === 'week';
+
+      for (const e of store.entries) {
+        if (!partyIds.has(e.customerId)) continue;
+        const d = new Date(e.createdAt);
+        if (isNaN(d)) continue;
+        const y = String(d.getFullYear());
+        yearsSet.add(y);
+        if (state.pivotYear === 'all' || state.pivotYear === y) {
+          colKeysSet.add(isWeekCols ? weekKeyOf(d) : `${y}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        }
+      }
+      const years = Array.from(yearsSet).sort((a, b) => (b > a ? 1 : (b < a ? -1 : 0)));
+      const columns = Array.from(colKeysSet).sort((a, b) => (b > a ? 1 : (b < a ? -1 : 0)));
+      const q = state.pivotSearch.trim().toLowerCase();
+
+      const rows = partyList
+        .filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q))
+        .map(c => {
+          const st = customerStats(c.id);
+          const cells = {};
+          for (const ck of columns) cells[ck] = { credit: 0, paid: 0, net: 0, fifoUnpaid: 0, count: 0 };
+
+          // Compute FIFO unpaid across ALL credit entries oldest -> newest
+          const fifo = computeFifoCreditDetails(c.id);
+          for (const cr of fifo.credits) {
+            const d = new Date(cr.createdAt);
+            const ck = isWeekCols ? weekKeyOf(d) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            if (cells[ck]) cells[ck].fifoUnpaid += cr.unpaidPaise;
+          }
+
+          for (const e of st.entries) {
+            const d = new Date(e.createdAt);
+            const ck = isWeekCols ? weekKeyOf(d) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            if (!cells[ck]) continue;
+            cells[ck].count++;
+            if (e.type === 'credit') cells[ck].credit += e.amountPaise; else cells[ck].paid += e.amountPaise;
+            cells[ck].net = cells[ck].credit - cells[ck].paid;
+          }
+          return { customer: c, totalNet: st.netPaise, cells };
+        })
+        .filter(r => !state.pivotUnpaidOnly || r.totalNet > 0);
+
+      return { years, columns, rows };
+    }
+
+    window.openMatrixFromHome = () => {
+      state.matrixPartyType = state.homePartyType;
+      state.matrixCustomerId = 'all';
+      if (state.period === 'weekly') {
+        state.matrixGroupBy = 'week';
+        state.pivotColMode = 'week';
+      } else {
+        state.matrixGroupBy = 'month';
+        state.pivotColMode = 'month';
+      }
+      state.showMatrixPage = true;
+      render();
+    };
+
+    // =========================================================================
+    // UPI & WhatsApp Helpers
+    // =========================================================================
+    function buildUpiUri(amountPaise = 0, note = '') {
+      const upi = (store.shop.upiId || '').trim();
+      if (!upi) return '';
+      const pn = encodeURIComponent((store.shop.shopName || 'Merchant').trim());
+      let uri = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${pn}&cu=INR`;
+      if (amountPaise > 0) uri += `&am=${(amountPaise / 100).toFixed(2)}`;
+      if (note) uri += `&tn=${encodeURIComponent(note)}`;
+      return uri;
+    }
+
+    function waDigits(phone) {
+      const d = String(phone || '').replace(/\D/g, '');
+      if (d.length < 10) return '';
+      return d.length === 10 ? '91' + d : d;
+    }
+
+    function buildReminderMessage(party, pendingPaise) {
+      if (isVendor(party)) {
+        return `Namaste ${party.name} ji,\n\nLedger summary from *${store.shop.shopName}*${store.shop.phone ? ` (${store.shop.phone})` : ''}.\nCurrent pending payable balance: *${fmtPaise(pendingPaise)}*.\n\n— Sent via PattuBook`;
+      }
+      const upi = store.shop.upiId ? `\nUPI ID: ${store.shop.upiId}` : '';
+      const upiLink = store.shop.upiId && pendingPaise > 0
+        ? `\nPay directly via UPI: ${buildUpiUri(pendingPaise, `Bill payment to ${store.shop.shopName}`)}`
+        : '';
+      return `Namaste ${party.name} ji,\n\nFriendly reminder from *${store.shop.shopName}*${store.shop.phone ? ` (${store.shop.phone})` : ''}.\nYour pending ledger balance is *${fmtPaise(pendingPaise)}*.${upi}${upiLink}\n\nThank you for your business!\n— Sent via PattuBook`;
+    }
+
+    function computeStatementData(party, mode, ym, cutoffStr) {
+      const entries = store.entries
+        .filter(e => e.customerId === party.id)
+        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+      if (mode === 'unpaid') {
+        const fifo = computeFifoCreditDetails(party.id);
+        const unpaidItems = fifo.credits.filter(c => c.unpaidPaise > 0);
+        const totalUnpaid = unpaidItems.reduce((s, c) => s + c.unpaidPaise, 0);
+        const netAll = totalUnpaid - fifo.excessAdvancePaise;
+        return {
+          periodLabel: 'All Unpaid (FIFO)',
+          openingPaise: 0,
+          entries: unpaidItems.map(u => ({
+            ...u,
+            amountPaise: u.unpaidPaise,
+            qtyNote: u.clearedPaise > 0 ? `Part paid ${fmtPaise(u.clearedPaise)} • ${u.qtyNote || ''}` : u.qtyNote,
+          })),
+          creditTotal: totalUnpaid,
+          paidTotal: fifo.excessAdvancePaise,
+          closingPaise: netAll,
+          isFifoUnpaidView: true,
+        };
+      }
+
+      let start, end, periodLabel;
+      if (mode === 'cycle') {
+        const cut = cutoffStr ? new Date(cutoffStr + 'T23:59:59') : new Date();
+        if (party.dueType === 'monthly_day') {
+          const day = Math.min(28, Math.max(1, Number(party.dueDay) || 5));
+          // Cycle runs from (day + 1) of previous month up to cut-off date
+          start = new Date(cut.getFullYear(), cut.getMonth() - 1, day + 1, 0, 0, 0, 0);
+          if (cut.getDate() <= day) {
+            start = new Date(cut.getFullYear(), cut.getMonth() - 1, day + 1, 0, 0, 0, 0);
+          }
+          end = new Date(cut.getFullYear(), cut.getMonth(), cut.getDate() + 1, 0, 0, 0, 0);
+        } else {
+          start = new Date(cut.getFullYear(), cut.getMonth() - 1, 1, 0, 0, 0, 0);
+          end = new Date(cut.getFullYear(), cut.getMonth(), cut.getDate() + 1, 0, 0, 0, 0);
+        }
+        const endDisp = new Date(end.getTime() - 86400000);
+        periodLabel = `${fmtShortDate(start.toISOString())} – ${fmtShortDate(endDisp.toISOString())}`;
+      } else {
+        const [y, m] = ym.split('-').map(Number);
+        start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+        end = new Date(y, m, 1, 0, 0, 0, 0);
+        periodLabel = monthLabel(ym);
+      }
+
+      let openingPaise = 0, creditTotal = 0, paidTotal = 0;
+      const periodEntries = [];
+      for (const e of entries) {
+        const d = new Date(e.createdAt);
+        if (d < start) openingPaise += e.type === 'credit' ? e.amountPaise : -e.amountPaise;
+        else if (d >= start && d < end) {
+          periodEntries.push(e);
+          if (e.type === 'credit') creditTotal += e.amountPaise; else paidTotal += e.amountPaise;
+        }
+      }
+      return {
+        periodLabel,
+        openingPaise,
+        entries: periodEntries,
+        creditTotal,
+        paidTotal,
+        closingPaise: openingPaise + creditTotal - paidTotal,
+        isFifoUnpaidView: false,
+      };
+    }
+
+    function buildInvoiceText(party, inv) {
+      const vend = isVendor(party);
+      const lines = [
+        `*${store.shop.shopName}*`,
+        store.shop.phone ? `Phone: ${store.shop.phone}` : '',
+        `${vend ? 'Vendor Statement' : 'Statement'} — ${inv.periodLabel}`,
+        `${vend ? 'Vendor' : 'Customer'}: ${party.name}${party.phone ? ` (${party.phone})` : ''}`,
+        `--------------------------------`,
+        !inv.isFifoUnpaidView ? `Opening Balance: ${fmtPaise(inv.openingPaise, true)}` : 'Unpaid Bills (FIFO):',
+      ].filter(Boolean);
+      if (!inv.entries.length) lines.push('No pending items in this statement.');
+      else {
+        for (const e of inv.entries) {
+          const tag = inv.isFifoUnpaidView ? 'Unpaid' : (vend ? (e.type === 'credit' ? 'Stock Bill' : 'Paid') : (e.type === 'credit' ? 'Udhar' : 'Jama'));
+          lines.push(`${fmtShortDate(e.createdAt)} • ${tag}: ${fmtPaise(e.amountPaise)} (${e.itemDetails})`);
+        }
+      }
+      lines.push(`--------------------------------`);
+      if (!inv.isFifoUnpaidView) {
+        lines.push(`${vend ? 'Total Stock Bills' : 'Total Purchases'}: ${fmtPaise(inv.creditTotal)}`);
+        lines.push(`Total Paid: ${fmtPaise(inv.paidTotal)}`);
+      }
+      lines.push(`*${vend ? 'Closing Payable' : 'Closing Balance Due'}: ${fmtPaise(inv.closingPaise)}*`);
+      if (!vend && inv.closingPaise > 0 && store.shop.upiId) {
+        lines.push(`\nPay via UPI ID: ${store.shop.upiId}`);
+        lines.push(`Scan/Tap UPI: ${buildUpiUri(inv.closingPaise, `${inv.periodLabel} Bill`)}`);
+      }
+      lines.push(`\nGenerated with PattuBook (₹0 fee)`);
+      return lines.join('\n');
+    }
+
+    // =========================================================================
+    // Theme & Actions
+    // =========================================================================
+    function applyTheme() {
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.body.classList.toggle('dark', state.theme === 'dark' || (state.theme === 'system' && prefersDark));
+    }
+
+    window.setTheme = (mode) => {
+      state.theme = mode;
+      localStorage.setItem(THEME_KEY, mode);
+      applyTheme();
+      render();
+    };
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (state.theme === 'system') { applyTheme(); render(); }
+      });
+    }
+    applyTheme();
+
+    function showToast(msg) {
+      state.toast = msg;
+      render();
+      setTimeout(() => { if (state.toast === msg) { state.toast = null; render(); } }, 2800);
+    }
+
+    window.copyText = async (text, msg = 'Copied!') => {
+      try { await navigator.clipboard.writeText(text); showToast(msg); }
+      catch { showToast(text); }
+    };
+
+    window.openWhatsApp = (phone, message) => {
+      const digits = waDigits(phone);
+      const url = digits
+        ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
+        : `https://wa.me/?text=${encodeURIComponent(message)}`;
+      window.open(url, '_blank');
+    };
+
+    window.openNotificationPlaceholder = () => { state.modal = { type: 'notifications' }; render(); };
+    window.openPeriodDetailModal = (periodKey, periodLabel) => { state.modal = { type: 'periodDetail', periodKey, periodLabel }; render(); };
+    window.openCellDetailModal = (customerId, monthKey) => { state.modal = { type: 'cellDetail', customerId, monthKey }; render(); };
+
+    window.openAddCustomer = (editId = null, defaultPartyType = 'customer') => {
+      const existing = editId ? store.customers.find(c => c.id === editId) : null;
+      state.modal = {
+        type: 'customer',
+        editId,
+        partyType: existing ? (existing.partyType || 'customer') : defaultPartyType,
+        name: existing ? existing.name : '',
+        phone: existing ? existing.phone : '',
+        note: existing ? existing.note : '',
+        dueType: existing ? (existing.dueType || 'none') : 'none',
+        dueDay: existing ? (existing.dueDay ?? 7) : 7,
+        error: '',
+      };
+      render();
+    };
+
+    window.saveCustomerForm = (e) => {
+      e.preventDefault();
+      const m = state.modal;
+      const name = m.name.trim();
+      const phone = m.phone.trim();
+      const note = m.note.trim();
+      const dueType = m.dueType || 'none';
+      const dueDay = Number(m.dueDay) || 0;
+      if (!name) { m.error = 'Please enter a name.'; render(); return; }
+      if (m.editId) {
+        const c = store.customers.find(x => x.id === m.editId);
+        if (c) { c.partyType = m.partyType; c.name = name; c.phone = phone; c.note = note; c.dueType = dueType; c.dueDay = dueDay; }
+        saveStore(); state.modal = null; showToast(`Updated ${name}`);
+      } else {
+        const newId = (m.partyType === 'vendor' ? 'v_' : 'c_') + Date.now();
+        store.customers.unshift({ id: newId, partyType: m.partyType, name, phone, note, dueType, dueDay, createdAt: new Date().toISOString() });
+        if (!state.invoiceCustomerId) state.invoiceCustomerId = newId;
+        saveStore(); state.modal = null; state.activeCustomerId = newId;
+        showToast(`Added ${m.partyType === 'vendor' ? 'vendor' : 'customer'} ${name}`);
+      }
+      render();
+    };
+
+    window.openEntryModal = (entryType = 'credit', customerId = null, editEntryId = null) => {
+      if (!store.customers.length) { openAddCustomer(); showToast('Add a customer or vendor first.'); return; }
+      const existing = editEntryId ? store.entries.find(x => x.id === editEntryId) : null;
+      const dt = existing ? new Date(existing.createdAt) : new Date();
+      const localDt = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      state.modal = {
+        type: 'entry',
+        editEntryId,
+        entryType: existing ? existing.type : entryType,
+        customerId: existing ? existing.customerId : (customerId || state.activeCustomerId || store.customers[0].id),
+        amount: existing ? String(existing.amountPaise / 100) : '',
+        itemDetails: existing ? existing.itemDetails : '',
+        qtyNote: existing ? existing.qtyNote : '',
+        paymentMode: existing ? (existing.paymentMode || 'UPI') : 'UPI',
+        dateTime: localDt,
+        billPhotoData: existing ? (existing.billPhotoData || '') : '',
+        showScanner: false,
+        slipText: '',
+        slipParsed: null,
+        scanBusy: false,
+        voiceListening: false,
+        error: '',
+      };
+      render();
+    };
+
+    function parsePaperSlipText(raw) {
+      const lines = String(raw || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const items = [];
+      let writtenTotal = null;
+      for (const line of lines) {
+        const m = line.match(/^(.*?)\s*(?:₹|rs\.?)?\s*(\d+(?:\.\d{1,2})?)\s*$/i);
+        if (!m) continue;
+        const label = m[1].replace(/[-:–]+$/, '').trim();
+        const val = parseFloat(m[2]);
+        if (!label || isNaN(val)) continue;
+        if (/^(total|sum|grand\s*total|bill\s*total)$/i.test(label)) {
+          writtenTotal = val;
+        } else {
+          const pretty = label.charAt(0).toUpperCase() + label.slice(1);
+          items.push({ name: pretty, amount: val });
+        }
+      }
+      const computedTotal = items.reduce((s, x) => s + x.amount, 0);
+      const diff = writtenTotal !== null ? Number((writtenTotal - computedTotal).toFixed(2)) : 0;
+      return { items, computedTotal, writtenTotal, diff };
+    }
+
+    window.updateSlipText = (val) => {
+      if (!state.modal) return;
+      state.modal.slipText = val;
+      state.modal.slipParsed = parsePaperSlipText(val);
+      render();
+    };
+
+    window.loadSampleSlip = (kind) => {
+      if (!state.modal) return;
+      state.modal.showScanner = true;
+      state.modal.slipText = kind === 'diff'
+        ? 'atta 320\nsugar 180\ndal 140\ntotal 650'
+        : 'rice 100\noil 100';
+      state.modal.slipParsed = parsePaperSlipText(state.modal.slipText);
+      render();
+    };
+
+    window.applyScannedSlip = (useWritten = false) => {
+      const m = state.modal;
+      if (!m || !m.slipParsed || !m.slipParsed.items.length) return;
+      const p = m.slipParsed;
+      const finalTotal = (useWritten && p.writtenTotal !== null) ? p.writtenTotal : p.computedTotal;
+      m.amount = String(finalTotal);
+      m.itemDetails = p.items.map(i => `${i.name} (₹${i.amount})`).join(', ');
+      if (p.diff !== 0) {
+        m.qtyNote = `Slip sum ₹${p.computedTotal} vs written ₹${p.writtenTotal}`;
+      }
+      m.showScanner = false;
+      render();
+      showToast(`Filled ₹${finalTotal} from paper slip!`);
+    };
+
+    window.handleSlipPhotoSelect = async (file) => {
+      if (!file || !state.modal) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = String(reader.result || '');
+        state.modal.billPhotoData = dataUrl;
+        state.modal.showScanner = true;
+        const apiKey = localStorage.getItem('pattubook_gemini_key') || '';
+        if (apiKey) {
+          state.modal.scanBusy = true;
+          render();
+          try {
+            const base64 = dataUrl.split(',')[1];
+            const mime = (dataUrl.match(/^data:(.*?);/) || [])[1] || 'image/jpeg';
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: 'Read this merchant paper bill/chit. Output ONLY plain lines formatted as "<item name> <amount>" (one per line), and if a written total is shown add a final line "Total <amount>". No markdown.' },
+                    { inline_data: { mime_type: mime, data: base64 } }
+                  ]
+                }]
+              })
+            });
+            const json = await res.json();
+            const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (txt.trim()) {
+              state.modal.slipText = txt.trim();
+              state.modal.slipParsed = parsePaperSlipText(txt.trim());
+            }
+          } catch (err) {
+            showToast('AI scan failed — edit slip lines manually below.');
+          }
+          state.modal.scanBusy = false;
+        } else if (!state.modal.slipText) {
+          state.modal.slipText = 'rice 100\noil 100';
+          state.modal.slipParsed = parsePaperSlipText(state.modal.slipText);
+          showToast('Photo attached! Review/edit extracted lines below.');
+        }
+        render();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.startVoiceQuickFill = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        // Fallback demo parse for browsers without Web Speech API
+        const sample = prompt('Voice unavailable in this browser. Type spoken phrase to test parser:', 'Ramesh 200 rice and oil');
+        if (sample) applyVoiceTranscript(sample);
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'en-IN';
+      rec.interimResults = false;
+      state.modal.voiceListening = true;
+      render();
+      rec.onresult = (ev) => {
+        const text = ev.results?.[0]?.[0]?.transcript || '';
+        state.modal.voiceListening = false;
+        if (text) applyVoiceTranscript(text);
+        else render();
+      };
+      rec.onerror = () => { state.modal.voiceListening = false; render(); showToast('Could not hear speech.'); };
+      rec.onend = () => { if (state.modal) { state.modal.voiceListening = false; render(); } };
+      rec.start();
+    };
+
+    function applyVoiceTranscript(text) {
+      const m = state.modal;
+      if (!m) return;
+      const lower = text.toLowerCase();
+      for (const c of store.customers) {
+        const firstWord = c.name.toLowerCase().split(/\s+/)[0];
+        if (firstWord.length >= 3 && lower.includes(firstWord)) {
+          m.customerId = c.id;
+          break;
+        }
+      }
+      // Extract amounts (if multiple like "rice 100 oil 100", sum them; if single like "Ramesh 500 rice oil", take 500)
+      const nums = Array.from(text.matchAll(/\b(\d+(?:\.\d{1,2})?)\b/g)).map(x => parseFloat(x[1]));
+      if (nums.length > 0) {
+        const total = nums.reduce((a, b) => a + b, 0);
+        m.amount = String(total);
+      }
+      const cleanedItems = text
+        .replace(/\b(rs|rupees|for|of)\b/gi, ' ')
+        .replace(/\b\d+(?:\.\d{1,2})?\b/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleanedItems) m.itemDetails = cleanedItems;
+      render();
+      showToast(`Voice parsed: "${text}"`);
+    }
+
+    window.saveEntryForm = (e) => {
+      e.preventDefault();
+      const m = state.modal;
+      const amt = parseFloat(m.amount);
+      if (!amt || amt <= 0) { m.error = 'Enter a valid amount greater than ₹0.'; render(); return; }
+      const amountPaise = Math.round(amt * 100);
+      const iso = m.dateTime ? new Date(m.dateTime).toISOString() : new Date().toISOString();
+      const targetParty = store.customers.find(c => c.id === m.customerId);
+      const vend = isVendor(targetParty);
+      const details = m.itemDetails.trim() || (m.entryType === 'credit'
+        ? (vend ? 'Stock purchase bill' : 'Credit purchase')
+        : (vend ? `Paid vendor (${m.paymentMode})` : `Payment (${m.paymentMode})`));
+      if (m.editEntryId) {
+        const row = store.entries.find(x => x.id === m.editEntryId);
+        if (row) {
+          row.customerId = m.customerId; row.type = m.entryType; row.amountPaise = amountPaise;
+          row.itemDetails = details; row.qtyNote = m.qtyNote.trim();
+          row.paymentMode = m.entryType === 'payment' ? m.paymentMode : ''; row.createdAt = iso;
+          row.billPhotoData = m.billPhotoData || '';
+        }
+        saveStore(); state.modal = null; showToast('Entry updated');
+      } else {
+        store.entries.unshift({
+          id: 'e_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          customerId: m.customerId, type: m.entryType, amountPaise,
+          itemDetails: details, qtyNote: m.qtyNote.trim(),
+          paymentMode: m.entryType === 'payment' ? m.paymentMode : '',
+          billPhotoData: m.billPhotoData || '',
+          createdAt: iso,
+        });
+        saveStore(); state.modal = null;
+        showToast(m.entryType === 'credit'
+          ? (vend ? `Added ${fmtPaise(amountPaise)} vendor bill` : `Added ${fmtPaise(amountPaise)} credit`)
+          : `Recorded ${fmtPaise(amountPaise)} payment`);
+      }
+      render();
+    };
+
+    window.deleteEntry = (entryId) => {
+      store.entries = store.entries.filter(x => x.id !== entryId);
+      saveStore(); state.modal = null; showToast('Entry removed'); render();
+    };
+
+    window.openReminderModal = (customerId) => {
+      const cust = store.customers.find(c => c.id === customerId);
+      if (!cust) return;
+      const pending = Math.max(0, customerStats(customerId).netPaise);
+      state.modal = { type: 'reminder', customer: cust, pendingPaise: pending, message: buildReminderMessage(cust, pending) };
+      render();
+    };
+
+    window.openCustomerInvoice = (customerId) => {
+      state.activeCustomerId = null; state.tab = 'invoices';
+      state.invoiceCustomerId = customerId; state.invoiceMonth = currentMonthKey(); render();
+    };
+
+    window.saveShopSettings = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('shopNameInput').value.trim();
+      const phone = document.getElementById('shopPhoneInput').value.trim();
+      const upi = document.getElementById('shopUpiInput').value.trim();
+      if (!name) { showToast('Shop name is required.'); return; }
+      store.shop.shopName = name; store.shop.phone = phone; store.shop.upiId = upi;
+      saveStore(); showToast('Shop & UPI settings saved!'); render();
+    };
+
+    window.exportJsonBackup = () => {
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `pattubook-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('Ledger JSON backup downloaded.');
+    };
+
+    window.resetSampleData = () => {
+      if (!confirm('Reset to sample kirana store data (Customers & Vendors)?')) return;
+      store = createSampleStore(); saveStore();
+      state.activeCustomerId = null; state.showMatrixPage = false; state.invoiceCustomerId = store.customers[0].id;
+      showToast('Sample data restored.'); render();
+    };
+
+    // =========================================================================
+    // Views
+    // =========================================================================
+    function renderHeader(isDark) {
+      const dueCount = getDueNotifications().length;
+      return `
+        <div class="row-between">
+          <div class="row-start" style="flex:1;">
+            <div class="avatar-sq" style="background:linear-gradient(135deg,#059669,#14b8a6); width:40px; height:40px; font-size:17px;">📒</div>
+            <div style="min-width:0;">
+              <div style="font-size:17px; font-weight:800; line-height:1.15;">PattuBook</div>
+              <div style="font-size:11.5px; color:var(--text-secondary); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(store.shop.shopName)}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:7px; align-items:center;">
+            <button class="icon-btn" title="Due Alerts (${dueCount})" onclick="openNotificationPlaceholder()">
+              🔔${dueCount > 0 ? `<span style="position:absolute; top:-4px; right:-4px; background:var(--amber-600); color:white; font-size:9px; font-weight:800; padding:1px 5px; border-radius:999px; border:1.5px solid var(--bg-shell);">${dueCount}</span>` : ''}
+            </button>
+            <button class="icon-btn" title="${isDark ? 'Switch to Light mode' : 'Switch to Dark mode'}" onclick="setTheme('${isDark ? 'light' : 'dark'}')">
+              ${isDark ? '☀️' : '🌙'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMatrixPage() {
+      const periodRows = buildPeriodMatrix();
+      const pivot = buildCustomerPivotMatrix();
+      const partyList = store.customers.filter(c => (c.partyType || 'customer') === state.matrixPartyType);
+      const isVend = state.matrixPartyType === 'vendor';
+
+      return `
+        <div style="padding-bottom:96px;">
+          <div style="background:linear-gradient(135deg,${isVend ? '#4338ca,#312e81' : '#059669,#0f766e'}); color:white; padding:18px 16px 20px; border-bottom-left-radius:26px; border-bottom-right-radius:26px;">
+            <div class="row-between" style="margin-bottom:12px;">
+              <button class="btn-dark" onclick="state.showMatrixPage=false; render();">← Back</button>
+              <span style="font-size:11px; font-weight:700; opacity:0.88;">ALL-TIME HISTORY</span>
+            </div>
+            <div style="font-size:20px; font-weight:800;">Historical Ledger Matrix</div>
+            <div style="font-size:12px; opacity:0.86; margin-top:2px;">Separate history for Customers (Receivable) &amp; Vendors (Payable)</div>
+          </div>
+
+          <div class="pad-page stack-4">
+            <div class="pill-tabs">
+              <button class="pill-tab ${!isVend?'active':''}" onclick="state.matrixPartyType='customer'; state.matrixCustomerId='all'; render();">Customers (Receivable)</button>
+              <button class="pill-tab ${isVend?'active':''}" onclick="state.matrixPartyType='vendor'; state.matrixCustomerId='all'; render();">Vendors (Payable)</button>
+            </div>
+
+            <!-- MATRIX SECTION 1: PERIOD CREDITS & RECEIVABLES / PAYABLES -->
+            <div class="card stack-3">
+              <div class="row-between">
+                <div>
+                  <div style="font-size:14px; font-weight:800;">1. Period ${isVend ? 'Bills & Payables' : 'Credits & Receivables'}</div>
+                  <div style="font-size:11px; color:var(--text-muted);">Tap any row to inspect ${isVend ? 'vendors & bills' : 'customers & items'}</div>
+                </div>
+                <button class="chip-sm" style="${state.matrixUnpaidOnly ? 'background:var(--amber-600); color:white;' : ''}" onclick="state.matrixUnpaidOnly=!state.matrixUnpaidOnly; render();">
+                  ${state.matrixUnpaidOnly ? '✓ Unpaid Only' : 'Unpaid Only'}
+                </button>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div>
+                  <label class="field-label">Group By</label>
+                  <select class="field-select" onchange="state.matrixGroupBy=this.value; render();">
+                    <option value="week" ${state.matrixGroupBy==='week'?'selected':''}>Week-wise (Sun–Sat)</option>
+                    <option value="month" ${state.matrixGroupBy==='month'?'selected':''}>Month-wise</option>
+                    <option value="year" ${state.matrixGroupBy==='year'?'selected':''}>Year-wise</option>
+                    <option value="day" ${state.matrixGroupBy==='day'?'selected':''}>Day-wise</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">${isVend ? 'Vendor' : 'Customer'}</label>
+                  <select class="field-select" onchange="state.matrixCustomerId=this.value; render();">
+                    <option value="all" ${state.matrixCustomerId==='all'?'selected':''}>All ${isVend ? 'Vendors' : 'Customers'}</option>
+                    ${partyList.map(c => `<option value="${esc(c.id)}" ${state.matrixCustomerId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <input class="field-input" placeholder="🔍 Search month or year (e.g. Aug, Nov, 2026)..." value="${esc(state.matrixSearch)}" oninput="state.matrixSearch=this.value; render();" />
+
+              <div class="matrix-scroll">
+                <table class="matrix-table">
+                  <thead>
+                    <tr>
+                      <th>Period</th>
+                      <th>${isVend ? 'Stock Bills' : 'Credit'}</th>
+                      <th>${isVend ? 'Paid' : 'Collected'}</th>
+                      <th>${isVend ? 'Payable' : 'Pending'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${periodRows.length === 0 ? `
+                      <tr><td colspan="4" style="text-align:center; padding:18px; color:var(--text-muted);">No matching periods found.</td></tr>
+                    ` : periodRows.map(r => `
+                      <tr class="matrix-row-click" onclick="openPeriodDetailModal('${esc(r.key)}', '${esc(r.label)}')">
+                        <td><strong>${esc(r.label)}</strong></td>
+                        <td class="neg">${fmtPaise(r.credit)}</td>
+                        <td class="pos">${fmtPaise(r.paid)}</td>
+                        <td>
+                          ${r.net > 0
+                            ? `<span class="cell-due">${fmtPaise(r.net)} ${isVend ? 'to pay' : 'due'}</span>`
+                            : (r.net < 0
+                                ? `<span class="cell-adv">${fmtPaise(Math.abs(r.net))} adv</span>`
+                                : `<span class="cell-ok">✓ Paid</span>`)}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- MATRIX SECTION 2: PARTY x YEAR/MONTH MATRIX -->
+            <div class="card stack-3">
+              <div class="row-between">
+                <div>
+                  <div style="font-size:14px; font-weight:800;">2. ${isVend ? 'Vendor' : 'Customer'} × ${state.pivotColMode === 'week' ? 'Week' : 'Month'} Matrix</div>
+                  <div style="font-size:11px; color:var(--text-muted);">${isVend ? 'What is payable' : 'Who owes what'} by ${state.pivotColMode === 'week' ? 'week' : 'month'} • Tap a cell</div>
+                </div>
+                <button class="chip-sm" style="${state.pivotUnpaidOnly ? 'background:var(--amber-600); color:white;' : ''}" onclick="state.pivotUnpaidOnly=!state.pivotUnpaidOnly; render();">
+                  ${state.pivotUnpaidOnly ? '✓ Due Only' : 'Due Only'}
+                </button>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+                <div>
+                  <label class="field-label">Columns</label>
+                  <select class="field-select" onchange="state.pivotColMode=this.value; render();">
+                    <option value="month" ${state.pivotColMode==='month'?'selected':''}>Months</option>
+                    <option value="week" ${state.pivotColMode==='week'?'selected':''}>Weeks</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Year</label>
+                  <select class="field-select" onchange="state.pivotYear=this.value; render();">
+                    <option value="all" ${state.pivotYear==='all'?'selected':''}>All</option>
+                    ${pivot.years.map(y => `<option value="${esc(y)}" ${state.pivotYear===y?'selected':''}>${esc(y)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Show</label>
+                  <select class="field-select" onchange="state.pivotMetric=this.value; render();">
+                    <option value="fifo" ${state.pivotMetric==='fifo'?'selected':''}>Unpaid (FIFO)</option>
+                    <option value="net" ${state.pivotMetric==='net'?'selected':''}>Net (Period)</option>
+                    <option value="credit" ${state.pivotMetric==='credit'?'selected':''}>${isVend ? 'Bills' : 'Credit'}</option>
+                  </select>
+                </div>
+              </div>
+
+              <input class="field-input" placeholder="🔍 Filter ${isVend ? 'vendor' : 'customer'} in matrix..." value="${esc(state.pivotSearch)}" oninput="state.pivotSearch=this.value; render();" />
+
+              <div class="matrix-scroll">
+                <table class="matrix-table">
+                  <thead>
+                    <tr>
+                      <th>${isVend ? 'Vendor' : 'Customer'}</th>
+                      ${pivot.columns.map(mk => `<th>${esc(shortMonthColLabel(mk))}</th>`).join('')}
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${pivot.rows.length === 0 ? `
+                      <tr><td colspan="${pivot.columns.length + 2}" style="text-align:center; padding:18px; color:var(--text-muted);">No matching entries.</td></tr>
+                    ` : pivot.rows.map(r => `
+                      <tr>
+                        <td style="cursor:pointer; max-width:120px; overflow:hidden; text-overflow:ellipsis;" onclick="state.showMatrixPage=false; state.activeCustomerId='${esc(r.customer.id)}'; render();">
+                          <strong>${esc(r.customer.name)}</strong>
+                        </td>
+                        ${pivot.columns.map(mk => {
+                          const cell = r.cells[mk];
+                          if (!cell || cell.count === 0) return `<td style="color:var(--text-muted);">—</td>`;
+                          if (state.pivotMetric === 'credit') {
+                            return `<td onclick="openCellDetailModal('${esc(r.customer.id)}','${esc(mk)}')" style="cursor:pointer; font-weight:700;">${fmtPaise(cell.credit)}</td>`;
+                          }
+                          if (state.pivotMetric === 'fifo') {
+                            if (cell.fifoUnpaid > 0) {
+                              return `<td><span class="cell-due" onclick="openCellDetailModal('${esc(r.customer.id)}','${esc(mk)}')">${fmtPaise(cell.fifoUnpaid)}</span></td>`;
+                            }
+                            return `<td><span class="cell-ok" onclick="openCellDetailModal('${esc(r.customer.id)}','${esc(mk)}')">✓ Paid</span></td>`;
+                          }
+                          if (cell.net > 0) {
+                            return `<td><span class="cell-due" onclick="openCellDetailModal('${esc(r.customer.id)}','${esc(mk)}')">${fmtPaise(cell.net)}</span></td>`;
+                          }
+                          if (cell.net < 0) {
+                            return `<td><span class="cell-adv" onclick="openCellDetailModal('${esc(r.customer.id)}','${esc(mk)}')">-${fmtPaise(Math.abs(cell.net))}</span></td>`;
+                          }
+                          return `<td><span class="cell-ok" onclick="openCellDetailModal('${esc(r.customer.id)}','${esc(mk)}')">✓</span></td>`;
+                        }).join('')}
+                        <td style="font-weight:800;" class="${r.totalNet > 0 ? (isVend ? 'neg' : 'pos') : (r.totalNet < 0 ? (isVend ? 'pos' : 'neg') : 'muted')}">
+                          ${r.totalNet === 0 ? '₹0' : fmtPaise(Math.abs(r.totalNet)) + (r.totalNet < 0 ? ' adv' : '')}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPartyRows(list, filterMode, vendMode) {
+      const q = state.search.trim().toLowerCase();
+      const rows = list
+        .map(c => ({ c, st: customerStats(c.id) }))
+        .filter(({ c, st }) => {
+          if (q && !c.name.toLowerCase().includes(q) && !c.phone.includes(q)) return false;
+          if (filterMode === 'due') return st.netPaise > 0;
+          if (filterMode === 'settled') return st.netPaise <= 0;
+          return true;
+        })
+        .sort((a, b) => {
+          const ad = a.st.lastEntry ? new Date(a.st.lastEntry.createdAt).getTime() : 0;
+          const bd = b.st.lastEntry ? new Date(b.st.lastEntry.createdAt).getTime() : 0;
+          return bd - ad;
+        });
+
+      if (rows.length === 0) {
+        return `
+          <div style="padding:22px 16px; text-align:center;">
+            <div style="font-weight:700; font-size:13px;">No matching ${vendMode ? 'vendors' : 'customers'}</div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">Tap + ${vendMode ? 'Vendor' : 'Customer'} to add one.</div>
+          </div>
+        `;
+      }
+
+      return rows.map(({ c, st }) => {
+        const net = st.netPaise;
+        let badgeHtml = `<span class="badge badge-settled">Settled</span>`;
+        let amtClass = 'muted';
+        if (vendMode) {
+          if (net > 0) { badgeHtml = `<span class="badge badge-pay">To Pay</span>`; amtClass = 'neg'; }
+          else if (net < 0) { badgeHtml = `<span class="badge badge-receive">Advance Paid</span>`; amtClass = 'pos'; }
+        } else {
+          if (net > 0) { badgeHtml = `<span class="badge badge-receive">To Receive</span>`; amtClass = 'pos'; }
+          else if (net < 0) { badgeHtml = `<span class="badge badge-pay">Advance</span>`; amtClass = 'neg'; }
+        }
+        const due = computeDueStatus(c, st);
+        const preview = st.lastEntry
+          ? `${vendMode ? (st.lastEntry.type === 'credit' ? 'Bill' : 'Paid') : (st.lastEntry.type === 'credit' ? 'Udhar' : 'Jama')} • ${fmtShortDate(st.lastEntry.createdAt)}`
+          : (c.phone || 'No entries yet');
+
+        return `
+          <div class="list-row" onclick="state.activeCustomerId='${esc(c.id)}'; state.customerPeriod='weekly'; render();">
+            <div class="row-start" style="flex:1;">
+              <div class="avatar-sq" style="background:${avatarColor(c.id, vendMode)};">${esc(initials(c.name))}</div>
+              <div style="min-width:0;">
+                <div style="font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}</div>
+                <div style="font-size:11px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(preview)}</div>
+                ${due ? `<div style="font-size:10px; font-weight:800; margin-top:2px; color:${due.isOverdue ? 'var(--rose-700)' : 'var(--amber-700)'};">${due.isOverdue ? '⚠ ' : '🕒 '}${esc(due.label)}</div>` : ''}
+              </div>
+            </div>
+            <div style="text-align:right; flex-shrink:0;">
+              <div style="font-size:15px; font-weight:800;" class="${amtClass}">${fmtPaise(Math.abs(net))}</div>
+              <div style="margin-top:3px;">${badgeHtml}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHomeTab(isDark) {
+      const sum = shopSummary();
+      const customersOnly = store.customers.filter(c => (c.partyType || 'customer') === 'customer');
+      const vendorsOnly = store.customers.filter(c => c.partyType === 'vendor');
+      const isVendTab = state.homePartyType === 'vendor';
+      const activeList = isVendTab ? vendorsOnly : customersOnly;
+      const activeFilter = isVendTab ? state.vendorFilter : state.customerFilter;
+
+      const periodSuffix = state.period === 'weekly'
+        ? weekCompactLabel()
+        : (state.period === 'monthly' ? monthCompactLabel() : 'All Time');
+
+      const box1Label = isVendTab ? 'STOCK BILLS' : 'CREDIT GIVEN';
+      const box1Val = isVendTab ? sum.vendBills : sum.custCredit;
+      const box2Label = isVendTab ? 'PAID VENDOR' : 'COLLECTED';
+      const box2Val = isVendTab ? sum.vendPaid : sum.custPaid;
+      const box3Val = isVendTab ? sum.vendBalanceChange : sum.custBalanceChange;
+      const changeDir = box3Val > 0 ? '↑ Added' : (box3Val < 0 ? '↓ Cleared' : 'No change');
+
+      return `
+        <div class="pad-page stack-5">
+          ${renderHeader(isDark)}
+
+          <div class="card stack-4">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start;">
+              <div style="cursor:pointer;" onclick="state.homePartyType='customer'; render();">
+                <div style="font-size:10px; font-weight:700; letter-spacing:0.06em; color:var(--text-muted);">RECEIVABLE (CUSTOMERS)</div>
+                <div style="display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; margin-top:2px;">
+                  <span style="font-size:24px; font-weight:800;" class="${sum.headlineReceivable > 0 ? 'pos' : ''}">
+                    ${fmtPaise(sum.headlineReceivable)}
+                  </span>
+                </div>
+                <div style="margin-top:3px;"><span class="badge badge-receive">${esc(periodSuffix)}</span></div>
+                ${state.period !== 'all' ? `
+                  <div style="font-size:10.5px; color:var(--text-secondary); margin-top:4px;">All-Time: <strong class="pos">${fmtPaise(sum.allTimeReceivable)}</strong></div>
+                ` : ''}
+              </div>
+              <div style="border-left:1px solid var(--border-row); padding-left:12px; cursor:pointer;" onclick="state.homePartyType='vendor'; render();">
+                <div style="font-size:10px; font-weight:700; letter-spacing:0.06em; color:var(--text-muted);">PAYABLE (VENDORS)</div>
+                <div style="display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; margin-top:2px;">
+                  <span style="font-size:24px; font-weight:800;" class="${sum.headlinePayable > 0 ? 'neg' : ''}">
+                    ${fmtPaise(sum.headlinePayable)}
+                  </span>
+                </div>
+                <div style="margin-top:3px;"><span class="badge badge-pay">${esc(periodSuffix)}</span></div>
+                ${state.period !== 'all' ? `
+                  <div style="font-size:10.5px; color:var(--text-secondary); margin-top:4px;">All-Time: <strong class="neg">${fmtPaise(sum.allTimePayable)}</strong></div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="pill-tabs three">
+              <button class="pill-tab ${state.period === 'weekly' ? 'active' : ''}" onclick="state.period='weekly'; render();">
+                <span>Weekly</span>
+                <span class="sub-date">${esc(weekCompactLabel())}</span>
+              </button>
+              <button class="pill-tab ${state.period === 'monthly' ? 'active' : ''}" onclick="state.period='monthly'; render();">
+                <span>Monthly</span>
+                <span class="sub-date">${esc(monthCompactLabel())}</span>
+              </button>
+              <button class="pill-tab ${state.period === 'all' ? 'active' : ''}" onclick="state.period='all'; render();">
+                <span>All Time</span>
+                <span class="sub-date">Matrix</span>
+              </button>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+              <div class="stat-box amber">
+                <div style="font-size:9.5px; font-weight:700;">${box1Label}</div>
+                <div style="font-size:13.5px; font-weight:800; margin-top:3px;">${fmtPaise(box1Val)}</div>
+              </div>
+              <div class="stat-box emerald">
+                <div style="font-size:9.5px; font-weight:700;">${box2Label}</div>
+                <div style="font-size:13.5px; font-weight:800; margin-top:3px;">${fmtPaise(box2Val)}</div>
+              </div>
+              <div class="stat-box">
+                <div style="font-size:9.5px; font-weight:700; color:var(--text-muted);">BALANCE CHANGE</div>
+                <div style="font-size:13.5px; font-weight:800; margin-top:3px;" class="${box3Val > 0 ? 'neg' : (box3Val < 0 ? 'pos' : '')}">
+                  ${fmtPaise(box3Val, true)}
+                </div>
+                <div style="font-size:9.5px; font-weight:700; color:var(--text-muted); margin-top:1px;">${changeDir}</div>
+              </div>
+            </div>
+
+            ${state.period === 'all' ? `
+              <button class="btn-outline" style="background:var(--emerald-50); border-color:var(--emerald-200); color:var(--emerald-700); display:flex; align-items:center; justify-content:space-between; padding:11px 14px;" onclick="openMatrixFromHome()">
+                <span>📊 Open Historical Matrix (Customers &amp; Vendors)</span>
+                <span>→</span>
+              </button>
+            ` : `
+              <div style="display:flex; justify-content:flex-end;">
+                <button class="chip-sm" style="background:var(--bg-subtle); color:var(--emerald-700);" onclick="openMatrixFromHome()">📊 Historical Matrix (${state.period === 'weekly' ? 'Weekly' : 'Monthly'}) →</button>
+              </div>
+            `}
+          </div>
+
+          <div class="pill-tabs">
+            <button class="pill-tab ${!isVendTab ? 'active' : ''}" onclick="state.homePartyType='customer'; render();">
+              Customers (${customersOnly.length})
+            </button>
+            <button class="pill-tab ${isVendTab ? 'active' : ''}" onclick="state.homePartyType='vendor'; render();">
+              Vendors (${vendorsOnly.length})
+            </button>
+          </div>
+
+          <div class="stack-3">
+            <div class="row-between">
+              <div style="display:flex; gap:5px; align-items:center;">
+                <button class="chip-sm" style="${activeFilter==='all' ? `background:${isVendTab?'var(--indigo-600)':'var(--emerald-600)'}; color:white;` : ''}" onclick="if(state.homePartyType==='vendor') state.vendorFilter='all'; else state.customerFilter='all'; render();">All</button>
+                <button class="chip-sm" style="${activeFilter==='due' ? `background:${isVendTab?'var(--indigo-600)':'var(--emerald-600)'}; color:white;` : ''}" onclick="if(state.homePartyType==='vendor') state.vendorFilter='due'; else state.customerFilter='due'; render();">${isVendTab ? 'To Pay' : 'Due'}</button>
+                <button class="chip-sm" style="${activeFilter==='settled' ? `background:${isVendTab?'var(--indigo-600)':'var(--emerald-600)'}; color:white;` : ''}" onclick="if(state.homePartyType==='vendor') state.vendorFilter='settled'; else state.customerFilter='settled'; render();">Settled</button>
+              </div>
+              <button class="chip-sm" style="${isVendTab ? 'background:var(--indigo-50); color:var(--indigo-700); border:1px solid var(--indigo-200);' : 'background:var(--emerald-50); color:var(--emerald-700); border:1px solid var(--emerald-200);'}" onclick="openAddCustomer(null, state.homePartyType)">
+                + ${isVendTab ? 'Vendor' : 'Customer'}
+              </button>
+            </div>
+
+            <input class="field-input" placeholder="🔍 Search ${isVendTab ? 'vendor' : 'customer'} name or phone..." value="${esc(state.search)}" oninput="state.search=this.value; render();" />
+
+            <div class="list-card">
+              ${renderPartyRows(activeList, activeFilter, isVendTab)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCustomerDetail() {
+      const cust = store.customers.find(c => c.id === state.activeCustomerId);
+      if (!cust) { state.activeCustomerId = null; return renderHomeTab(document.body.classList.contains('dark')); }
+      const vend = isVendor(cust);
+      const st = customerStats(cust.id);
+      const net = st.netPaise;
+      const p = state.customerPeriod === 'monthly' ? st.month : st.week;
+
+      const netLabel = vend
+        ? (net > 0 ? 'YOU OWE VENDOR (TO PAY)' : (net < 0 ? 'ADVANCE PAID TO VENDOR' : 'SETTLED UP'))
+        : (net > 0 ? 'YOU WILL GET (TO RECEIVE)' : (net < 0 ? 'ADVANCE BALANCE' : 'SETTLED UP'));
+
+      return `
+        <div style="padding-bottom:94px;">
+          <div style="background:linear-gradient(135deg,${vend ? '#4338ca,#312e81' : '#059669,#0f766e'}); color:white; padding:20px 18px 22px; border-bottom-left-radius:26px; border-bottom-right-radius:26px;">
+            <div class="row-between" style="margin-bottom:14px;">
+              <button class="btn-dark" onclick="state.activeCustomerId=null; render();">← Back</button>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-dark" onclick="openAddCustomer('${esc(cust.id)}')">Edit</button>
+                <button class="btn-dark" onclick="openCustomerInvoice('${esc(cust.id)}')">📄 ${vend ? 'Statement' : 'Invoice + QR'}</button>
+              </div>
+            </div>
+            <div class="row-start">
+              <div class="avatar-sq" style="background:rgba(255,255,255,0.2); width:46px; height:46px; font-size:15px;">${esc(initials(cust.name))}</div>
+              <div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-size:19px; font-weight:800;">${esc(cust.name)}</span>
+                  <span style="background:rgba(255,255,255,0.2); padding:2px 7px; border-radius:7px; font-size:10px; font-weight:700;">${vend ? 'VENDOR' : 'CUSTOMER'}</span>
+                </div>
+                <div style="font-size:12px; opacity:0.86; margin-top:2px;">${esc(cust.phone || 'No phone saved')}${cust.note ? ' • ' + esc(cust.note) : ''}</div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px; background:rgba(15,23,42,0.22); border:1px solid rgba(255,255,255,0.16); border-radius:18px; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div>
+                <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; opacity:0.8;">${netLabel}</div>
+                <div style="font-size:24px; font-weight:800; margin-top:2px;">${fmtPaise(Math.abs(net))}</div>
+                ${(() => {
+                  const due = computeDueStatus(cust, st);
+                  if (!due) return '';
+                  return `<div style="font-size:11px; font-weight:700; margin-top:3px; color:${due.isOverdue ? '#fde68a' : '#a7f3d0'};">${due.isOverdue ? '⚠ ' : '🕒 '}${esc(due.label)}</div>`;
+                })()}
+              </div>
+              <button class="btn-dark" style="background:#ffffff; color:${vend ? '#4338ca' : '#047857'}; border:none; padding:10px 12px;" onclick="openReminderModal('${esc(cust.id)}')">
+                💬 ${vend ? 'Share (₹0)' : 'Remind (₹0)'}
+              </button>
+            </div>
+          </div>
+
+          <div class="pad-page stack-4">
+            <div class="card stack-3">
+              <div class="row-between">
+                <strong style="font-size:13px;">${vend ? 'Vendor Breakdown' : 'Customer Breakdown'}</strong>
+                <div class="pill-tabs" style="width:180px;">
+                  <button class="pill-tab ${state.customerPeriod==='weekly'?'active':''}" onclick="state.customerPeriod='weekly'; render();" style="padding:5px 6px;">
+                    <span>Weekly</span>
+                    <span class="sub-date">${esc(weekCompactLabel())}</span>
+                  </button>
+                  <button class="pill-tab ${state.customerPeriod==='monthly'?'active':''}" onclick="state.customerPeriod='monthly'; render();" style="padding:5px 6px;">
+                    <span>Monthly</span>
+                    <span class="sub-date">${esc(monthCompactLabel())}</span>
+                  </button>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                <div class="stat-box amber">
+                  <div style="font-size:10px; font-weight:700;">${vend ? 'STOCK BILLS' : 'PURCHASES'}</div>
+                  <div style="font-size:14px; font-weight:800; margin-top:2px;">${fmtPaise(p.credit)}</div>
+                </div>
+                <div class="stat-box emerald">
+                  <div style="font-size:10px; font-weight:700;">PAID</div>
+                  <div style="font-size:14px; font-weight:800; margin-top:2px;">${fmtPaise(p.paid)}</div>
+                </div>
+                <div class="stat-box">
+                  <div style="font-size:10px; font-weight:700; color:var(--text-muted);">BALANCE CHANGE</div>
+                  <div style="font-size:14px; font-weight:800; margin-top:2px;">${fmtPaise(p.net, true)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row-between">
+              <strong style="font-size:15px;">Ledger Timeline (${st.entries.length})</strong>
+              <span style="font-size:11px; color:var(--text-muted);">Tap any entry to edit</span>
+            </div>
+
+            <div class="list-card">
+              ${st.entries.length === 0 ? `
+                <div style="padding:26px; text-align:center; font-size:12px; color:var(--text-muted);">
+                  No transactions yet. Use the buttons below to record an entry.
+                </div>
+              ` : st.entries.map(e => {
+                const isCredit = e.type === 'credit';
+                const tag = vend ? (isCredit ? 'Stock Bill' : `Paid • ${esc(e.paymentMode || 'Cash')}`) : (isCredit ? 'Udhar • Credit' : `Jama • ${esc(e.paymentMode || 'Cash')}`);
+                return `
+                  <div class="list-row" style="align-items:flex-start;" onclick="openEntryModal('${e.type}','${esc(cust.id)}','${esc(e.id)}')">
+                    <div class="row-start" style="align-items:flex-start; flex:1;">
+                      <div style="width:36px; height:36px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; background:${isCredit ? 'var(--amber-50)' : 'var(--emerald-50)'}; border:1px solid ${isCredit ? 'var(--amber-200)' : 'var(--emerald-200)'};">
+                        ${isCredit ? (vend ? '📦' : '🛒') : '✅'}
+                      </div>
+                      <div style="min-width:0;">
+                        <div style="font-size:13px; font-weight:700;">${esc(e.itemDetails)}</div>
+                        <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">
+                          ${tag}${e.qtyNote ? ' • ' + esc(e.qtyNote) : ''}
+                        </div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${esc(fmtDateTime(e.createdAt))}${e.billPhotoData ? ' • 📷 Slip attached' : ''}</div>
+                      </div>
+                    </div>
+                    <div style="text-align:right; flex-shrink:0;">
+                      <div style="font-size:14px; font-weight:800;" class="${isCredit ? 'neg' : 'pos'}">
+                        ${isCredit ? '+' : '-'}${fmtPaise(e.amountPaise)}
+                      </div>
+                      <div style="font-size:10px; font-weight:700; color:var(--text-muted); margin-top:2px;">
+                        ${vend ? (isCredit ? 'BILL' : 'PAID') : (isCredit ? 'CREDIT' : 'RECEIVED')}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInvoicesTab() {
+      if (!store.customers.length) {
+        return `<div class="pad-page"><div class="card" style="text-align:center;">Add a customer or vendor first to generate Monthly Statements.</div></div>`;
+      }
+      const cust = store.customers.find(c => c.id === state.invoiceCustomerId) || store.customers[0];
+      state.invoiceCustomerId = cust.id;
+      const vend = isVendor(cust);
+      const months = availableMonths();
+      if (!months.includes(state.invoiceMonth)) state.invoiceMonth = months[0];
+      const inv = computeStatementData(cust, state.invoiceMode, state.invoiceMonth, state.invoiceCutoffDate);
+      const duePaise = Math.max(0, inv.closingPaise);
+      const upiUri = buildUpiUri(duePaise, `${inv.periodLabel} Bill`);
+      const invoiceText = buildInvoiceText(cust, inv);
+
+      return `
+        <div class="pad-page stack-4">
+          <div class="row-between no-print">
+            <div>
+              <div style="font-size:20px; font-weight:800;">Invoice &amp; Pay QR</div>
+              <div style="font-size:12px; color:var(--text-muted);">Calendar month, due cycle, or all unpaid (FIFO)</div>
+            </div>
+            <button class="chip-sm" style="background:var(--bg-card); border:1px solid var(--border-card);" onclick="window.print()">🖨 Print</button>
+          </div>
+
+          <div class="card stack-3 no-print">
+            <div class="pill-tabs three">
+              <button class="pill-tab ${state.invoiceMode==='month'?'active':''}" onclick="state.invoiceMode='month'; render();">Calendar Month</button>
+              <button class="pill-tab ${state.invoiceMode==='cycle'?'active':''}" onclick="state.invoiceMode='cycle'; render();">Due Cycle</button>
+              <button class="pill-tab ${state.invoiceMode==='unpaid'?'active':''}" onclick="state.invoiceMode='unpaid'; render();">Unpaid (FIFO)</button>
+            </div>
+            <div style="display:grid; grid-template-columns:${state.invoiceMode==='unpaid' ? '1fr' : '1fr 1fr'}; gap:10px;">
+              <div>
+                <label class="field-label">Customer / Vendor</label>
+                <select class="field-select" onchange="state.invoiceCustomerId=this.value; render();">
+                  ${store.customers.map(c => `<option value="${esc(c.id)}" ${c.id===cust.id?'selected':''}>${esc(c.name)} ${isVendor(c)?'(Vendor)':''}</option>`).join('')}
+                </select>
+              </div>
+              ${state.invoiceMode === 'month' ? `
+                <div>
+                  <label class="field-label">Month</label>
+                  <select class="field-select" onchange="state.invoiceMonth=this.value; render();">
+                    ${months.map(m => `<option value="${esc(m)}" ${m===state.invoiceMonth?'selected':''}>${esc(monthLabel(m))}</option>`).join('')}
+                  </select>
+                </div>
+              ` : (state.invoiceMode === 'cycle' ? `
+                <div>
+                  <label class="field-label">Cut-off Date (e.g. 5th / 7th)</label>
+                  <input class="field-input" type="date" value="${esc(state.invoiceCutoffDate)}" onchange="state.invoiceCutoffDate=this.value; render();" />
+                </div>
+              ` : '')}
+            </div>
+            ${state.invoiceMode === 'cycle' && cust.dueType === 'monthly_day' ? `
+              <div style="font-size:11px; color:var(--emerald-700); font-weight:600;">
+                Uses ${esc(cust.name)}'s ${ordinalDay(cust.dueDay)} due cycle up to selected cut-off date.
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="card stack-4">
+            <div class="row-between" style="border-bottom:1px dashed var(--border-card); padding-bottom:12px;">
+              <div>
+                <div style="font-size:15px; font-weight:800;">${esc(store.shop.shopName)}</div>
+                <div style="font-size:11px; color:var(--text-muted);">Ph: ${esc(store.shop.phone || '—')} • UPI: ${esc(store.shop.upiId || 'Not set')}</div>
+              </div>
+              <span class="badge ${vend ? 'badge-vendor' : 'badge-receive'}">${esc(inv.periodLabel)}</span>
+            </div>
+
+            <div class="row-between">
+              <div>
+                <div style="font-size:10px; font-weight:700; color:var(--text-muted);">${vend ? 'SUPPLIER / VENDOR' : 'BILLED TO'}</div>
+                <div style="font-size:14px; font-weight:800;">${esc(cust.name)}</div>
+                <div style="font-size:11px; color:var(--text-secondary);">${esc(cust.phone || 'No phone')}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:10px; font-weight:700; color:var(--text-muted);">${inv.isFifoUnpaidView ? 'MODE' : 'OPENING BALANCE'}</div>
+                <div style="font-size:13px; font-weight:800;">${inv.isFifoUnpaidView ? 'Oldest Unpaid First' : fmtPaise(inv.openingPaise, true)}</div>
+              </div>
+            </div>
+
+            <div style="border:1px solid var(--border-card); border-radius:16px; overflow:hidden;">
+              ${inv.entries.length === 0 ? `
+                <div style="padding:18px; text-align:center; font-size:12px; color:var(--text-muted);">No pending items in ${esc(inv.periodLabel)}.</div>
+              ` : inv.entries.map(e => {
+                const isCredit = e.type === 'credit';
+                return `
+                  <div style="padding:10px 12px; display:flex; justify-content:space-between; gap:8px; border-top:1px solid var(--border-row);">
+                    <div style="min-width:0;">
+                      <div style="font-size:12px; font-weight:700;">${esc(e.itemDetails)}</div>
+                      <div style="font-size:10px; color:var(--text-muted);">${esc(fmtShortDate(e.createdAt))} • ${inv.isFifoUnpaidView ? 'Unpaid (FIFO)' : (vend ? (isCredit ? 'Stock Bill' : 'Paid') : (isCredit ? 'Purchase' : 'Payment'))}${e.qtyNote ? ' • ' + esc(e.qtyNote) : ''}</div>
+                    </div>
+                    <strong style="font-size:12px; flex-shrink:0;" class="${isCredit ? 'neg' : 'pos'}">${isCredit ? '+' : '-'}${fmtPaise(e.amountPaise)}</strong>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div style="background:var(--bg-subtle); border-radius:16px; padding:12px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+              <div>
+                <div style="font-size:10px; font-weight:700; color:var(--text-muted);">${inv.isFifoUnpaidView ? 'UNPAID BILLS' : (vend ? 'STOCK BILLS' : 'PURCHASES')}</div>
+                <div style="font-size:13px; font-weight:800;" class="neg">${fmtPaise(inv.creditTotal)}</div>
+              </div>
+              <div>
+                <div style="font-size:10px; font-weight:700; color:var(--text-muted);">${inv.isFifoUnpaidView ? 'EXCESS ADV' : 'PAID'}</div>
+                <div style="font-size:13px; font-weight:800;" class="pos">${fmtPaise(inv.paidTotal)}</div>
+              </div>
+              <div>
+                <div style="font-size:10px; font-weight:700; color:var(--text-muted);">${vend ? 'CLOSING PAYABLE' : 'CLOSING DUE'}</div>
+                <div style="font-size:14px; font-weight:800;" class="${inv.closingPaise > 0 ? (vend ? 'neg' : 'pos') : ''}">${fmtPaise(inv.closingPaise)}</div>
+              </div>
+            </div>
+
+            ${!vend ? (store.shop.upiId ? `
+              <div style="text-align:center; padding-top:6px;">
+                <div class="qr-frame">${QR.renderSvg(upiUri, 168)}</div>
+                <div style="font-size:12px; font-weight:800; margin-top:10px;">
+                  ${duePaise > 0 ? `Scan & Pay ${fmtPaise(duePaise)} via UPI` : 'Scan to Pay via UPI'}
+                </div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${esc(store.shop.upiId)} • GPay / PhonePe / Paytm</div>
+              </div>
+            ` : `<div class="error-box">Set your Merchant UPI ID in Settings to embed a scannable Pay QR on invoices.</div>`) : ''}
+
+            <div class="no-print" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <button class="btn-emerald" onclick="openWhatsApp('${esc(cust.phone)}', ${JSON.stringify(invoiceText).replace(/"/g, '&quot;')})">💬 Share WhatsApp</button>
+              <button class="btn-outline" onclick="copyText(${JSON.stringify(invoiceText).replace(/"/g, '&quot;')}, 'Statement copied!')">📋 Copy Statement</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActivityTab() {
+      const custById = Object.fromEntries(store.customers.map(c => [c.id, c]));
+      const filtered = store.entries
+        .filter(e => inPeriod(e.createdAt, state.activityPeriod))
+        .filter(e => {
+          if (state.activityParty === 'all') return true;
+          const p = custById[e.customerId];
+          return p && (p.partyType || 'customer') === state.activityParty;
+        })
+        .filter(e => state.activityType === 'all' || e.type === state.activityType)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      let creditSum = 0, paidSum = 0;
+      for (const e of filtered) { if (e.type === 'credit') creditSum += e.amountPaise; else paidSum += e.amountPaise; }
+
+      return `
+        <div class="pad-page stack-4">
+          <div style="font-size:20px; font-weight:800;">Shop Activity</div>
+          <div class="pill-tabs three">
+            <button class="pill-tab ${state.activityPeriod==='weekly'?'active':''}" onclick="state.activityPeriod='weekly'; render();">
+              <span>This Week</span><span class="sub-date">${esc(weekCompactLabel())}</span>
+            </button>
+            <button class="pill-tab ${state.activityPeriod==='monthly'?'active':''}" onclick="state.activityPeriod='monthly'; render();">
+              <span>This Month</span><span class="sub-date">${esc(monthCompactLabel())}</span>
+            </button>
+            <button class="pill-tab ${state.activityPeriod==='all'?'active':''}" onclick="state.activityPeriod='all'; render();">
+              <span>All Time</span><span class="sub-date">Full History</span>
+            </button>
+          </div>
+          <div class="pill-tabs three">
+            <button class="pill-tab ${state.activityParty==='all'?'active':''}" onclick="state.activityParty='all'; render();">All Parties</button>
+            <button class="pill-tab ${state.activityParty==='customer'?'active':''}" onclick="state.activityParty='customer'; render();">Customers</button>
+            <button class="pill-tab ${state.activityParty==='vendor'?'active':''}" onclick="state.activityParty='vendor'; render();">Vendors</button>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="stat-box amber"><div style="font-size:10px; font-weight:700;">CREDIT / BILLS</div><div style="font-size:15px; font-weight:800; margin-top:2px;">${fmtPaise(creditSum)}</div></div>
+            <div class="stat-box emerald"><div style="font-size:10px; font-weight:700;">PAYMENTS</div><div style="font-size:15px; font-weight:800; margin-top:2px;">${fmtPaise(paidSum)}</div></div>
+          </div>
+          <div class="list-card">
+            ${filtered.length === 0 ? `<div style="padding:26px; text-align:center; font-size:12px; color:var(--text-muted);">No matching entries in this period.</div>` : filtered.map(e => {
+              const cust = custById[e.customerId];
+              const vend = isVendor(cust);
+              const isCredit = e.type === 'credit';
+              return `
+                <div class="list-row" onclick="if('${esc(e.customerId)}'){ state.activeCustomerId='${esc(e.customerId)}'; render(); }">
+                  <div style="min-width:0;">
+                    <div style="font-size:13px; font-weight:700;">
+                      ${esc(cust ? cust.name : 'Party')}
+                      ${vend ? `<span class="badge badge-vendor" style="margin-left:4px;">Vendor</span>` : ''}
+                      • <span style="font-weight:600; color:var(--text-secondary);">${esc(e.itemDetails)}</span>
+                    </div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${esc(fmtDateTime(e.createdAt))}${e.qtyNote ? ' • ' + esc(e.qtyNote) : ''}</div>
+                  </div>
+                  <strong style="font-size:13px; flex-shrink:0;" class="${isCredit ? 'neg' : 'pos'}">${isCredit ? '+' : '-'}${fmtPaise(e.amountPaise)}</strong>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettingsTab() {
+      const staticUri = buildUpiUri(0);
+      return `
+        <div class="pad-page stack-4">
+          <div style="font-size:20px; font-weight:800;">Shop & UPI Settings</div>
+          <form class="card stack-3" onsubmit="saveShopSettings(event)">
+            <strong style="font-size:14px;">Merchant Profile</strong>
+            <div><label class="field-label">Shop / Business Name</label><input id="shopNameInput" class="field-input" required value="${esc(store.shop.shopName)}" /></div>
+            <div><label class="field-label">Shop Phone Number</label><input id="shopPhoneInput" class="field-input" type="tel" value="${esc(store.shop.phone)}" placeholder="10-digit mobile" /></div>
+            <div><label class="field-label">Merchant UPI ID (VPA)</label><input id="shopUpiInput" class="field-input" value="${esc(store.shop.upiId)}" placeholder="e.g. shopname@okaxis" /></div>
+            <button class="btn-emerald" type="submit">Save Shop Settings</button>
+          </form>
+          ${store.shop.upiId ? `
+            <div class="card stack-3" style="text-align:center;">
+              <strong style="font-size:14px;">Static Shop Payment QR</strong>
+              <div><div class="qr-frame">${QR.renderSvg(staticUri, 152)}</div></div>
+              <div style="font-size:13px; font-weight:700;">${esc(store.shop.upiId)}</div>
+              <button class="btn-outline" type="button" onclick="copyText('${esc(store.shop.upiId)}', 'Copied UPI ID!')">Copy UPI ID</button>
+            </div>
+          ` : ''}
+          <div class="card stack-3">
+            <strong style="font-size:14px;">Appearance</strong>
+            <div class="pill-tabs three">
+              <button class="pill-tab ${state.theme==='system'?'active':''}" onclick="setTheme('system')">System</button>
+              <button class="pill-tab ${state.theme==='light'?'active':''}" onclick="setTheme('light')">Light</button>
+              <button class="pill-tab ${state.theme==='dark'?'active':''}" onclick="setTheme('dark')">Dark</button>
+            </div>
+          </div>
+          <div class="card stack-3">
+            <strong style="font-size:14px;">Offline Storage & Privacy</strong>
+            <div style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
+              100% offline-first. Zero loan pop-ups, zero reminder coin charges, zero ads, and no SMS or location permissions.
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <button class="btn-outline" type="button" onclick="exportJsonBackup()">⬇ Export JSON</button>
+              <button class="btn-outline" type="button" onclick="resetSampleData()">↻ Sample Data</button>
+            </div>
+          </div>
+          <div style="text-align:center; padding:6px 0 12px; font-size:11px; font-weight:700; letter-spacing:0.12em; color:var(--text-muted);">
+            PATTUBOOK • A PRODUCT OF SMVENTURE
+          </div>
+        </div>
+      `;
+    }
+
+    function renderModal() {
+      const m = state.modal;
+      if (!m) return '';
+
+      if (m.type === 'notifications') {
+        const alerts = getDueNotifications();
+        return `
+          <div class="sheet-backdrop" onclick="if(event.target===this){state.modal=null;render();}">
+            <div class="sheet">
+              <div class="sheet-head"><strong>Due &amp; Salary-Day Alerts (${alerts.length})</strong><button class="chip-sm" onclick="state.modal=null;render();">✕</button></div>
+              <div class="sheet-body stack-3">
+                ${alerts.length === 0 ? `
+                  <div class="card" style="text-align:center; background:var(--bg-subtle);">
+                    <div style="font-size:22px; margin-bottom:4px;">✅</div>
+                    <div style="font-size:14px; font-weight:800;">All due schedules are on track</div>
+                    <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">Set a customer or vendor's Due Day to see upcoming &amp; overdue alerts here.</div>
+                  </div>
+                ` : alerts.map(({ party, st, due }) => {
+                  const vend = isVendor(party);
+                  return `
+                    <div class="card stack-3" style="padding:14px; border-color:${due.isOverdue ? 'var(--amber-200)' : 'var(--border-card)'};">
+                      <div class="row-between">
+                        <div>
+                          <div style="font-size:14px; font-weight:800;">${esc(party.name)} <span class="badge ${vend ? 'badge-vendor' : 'badge-receive'}">${vend ? 'Vendor' : 'Customer'}</span></div>
+                          <div style="font-size:11.5px; font-weight:700; margin-top:3px; color:${due.isOverdue ? 'var(--rose-700)' : 'var(--amber-700)'};">
+                            ${due.isOverdue ? '⚠ ' : '🕒 '}${esc(due.label)}
+                          </div>
+                        </div>
+                        <div style="text-align:right;">
+                          <div style="font-size:15px; font-weight:800;" class="${vend ? 'neg' : 'pos'}">${fmtPaise(st.netPaise)}</div>
+                          <div style="font-size:10px; color:var(--text-muted);">${vend ? 'To Pay' : 'To Receive'}</div>
+                        </div>
+                      </div>
+                      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <button class="btn-outline" style="padding:8px;" onclick="state.modal=null; state.activeCustomerId='${esc(party.id)}'; render();">Open Ledger</button>
+                        <button class="btn-emerald" style="padding:8px; font-size:12px;" onclick="openReminderModal('${esc(party.id)}')">💬 ${vend ? 'Share' : 'Remind (₹0)'}</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m.type === 'periodDetail') {
+        const custById = Object.fromEntries(store.customers.map(c => [c.id, c]));
+        const matching = store.entries
+          .filter(e => {
+            const p = custById[e.customerId];
+            return p && (p.partyType || 'customer') === state.matrixPartyType;
+          })
+          .filter(e => periodKeyAndLabel(e.createdAt, state.matrixGroupBy).key === m.periodKey)
+          .filter(e => state.matrixCustomerId === 'all' || e.customerId === state.matrixCustomerId)
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        const byCustomer = new Map();
+        for (const e of matching) {
+          if (!byCustomer.has(e.customerId)) byCustomer.set(e.customerId, { credit: 0, paid: 0, items: [] });
+          const b = byCustomer.get(e.customerId);
+          if (e.type === 'credit') b.credit += e.amountPaise; else b.paid += e.amountPaise;
+          b.items.push(e);
+        }
+
+        return `
+          <div class="sheet-backdrop" onclick="if(event.target===this){state.modal=null;render();}">
+            <div class="sheet">
+              <div class="sheet-head"><strong>${esc(m.periodLabel)} — Breakdown</strong><button class="chip-sm" onclick="state.modal=null;render();">✕</button></div>
+              <div class="sheet-body stack-3">
+                ${Array.from(byCustomer.entries()).map(([cid, info]) => {
+                  const cust = custById[cid];
+                  const vend = isVendor(cust);
+                  const net = info.credit - info.paid;
+                  return `
+                    <div class="card stack-3" style="padding:14px;">
+                      <div class="row-between">
+                        <div>
+                          <div style="font-size:14px; font-weight:800;">${esc(cust ? cust.name : 'Party')}</div>
+                          <div style="font-size:11px; color:var(--text-muted);">${vend ? 'Bills' : 'Credit'} ${fmtPaise(info.credit)} • Paid ${fmtPaise(info.paid)}</div>
+                        </div>
+                        <div style="text-align:right;">
+                          <div style="font-size:13px; font-weight:800;" class="${net > 0 ? 'neg' : (net < 0 ? 'pos' : 'muted')}">
+                            ${net > 0 ? fmtPaise(net) + (vend ? ' to pay' : ' unpaid') : (net < 0 ? fmtPaise(Math.abs(net)) + ' adv' : '✓ Paid')}
+                          </div>
+                          <button class="chip-sm" style="margin-top:4px; background:var(--emerald-50); color:var(--emerald-700);" onclick="state.modal=null; state.showMatrixPage=false; state.activeCustomerId='${esc(cid)}'; render();">Open Ledger →</button>
+                        </div>
+                      </div>
+                      <div style="border-top:1px solid var(--border-row); padding-top:8px;">
+                        ${info.items.map(e => `
+                          <div class="row-between" style="font-size:11.5px; padding:3px 0;">
+                            <span style="color:var(--text-secondary);">${esc(fmtShortDate(e.createdAt))} • ${esc(e.itemDetails)}</span>
+                            <strong class="${e.type==='credit'?'neg':'pos'}">${e.type==='credit'?'+':'-'}${fmtPaise(e.amountPaise)}</strong>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m.type === 'cellDetail') {
+        const cust = store.customers.find(c => c.id === m.customerId);
+        const vend = isVendor(cust);
+        const isWeekCell = m.monthKey.startsWith('W:');
+        const entries = store.entries.filter(e => {
+          if (e.customerId !== m.customerId) return false;
+          const d = new Date(e.createdAt);
+          if (isWeekCell) return weekKeyOf(d) === m.monthKey;
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === m.monthKey;
+        }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        const colTitle = isWeekCell ? weekRangeLabelFromKey(m.monthKey) : monthLabel(m.monthKey);
+        const invMonth = isWeekCell ? m.monthKey.slice(2, 9) : m.monthKey;
+
+        let cr = 0, pd = 0;
+        entries.forEach(e => { if (e.type === 'credit') cr += e.amountPaise; else pd += e.amountPaise; });
+        const net = cr - pd;
+        const fifoAll = computeFifoCreditDetails(m.customerId);
+        const fifoUnpaidInCell = fifoAll.credits
+          .filter(c => {
+            const d = new Date(c.createdAt);
+            if (isWeekCell) return weekKeyOf(d) === m.monthKey;
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === m.monthKey;
+          })
+          .reduce((s, c) => s + c.unpaidPaise, 0);
+
+        return `
+          <div class="sheet-backdrop" onclick="if(event.target===this){state.modal=null;render();}">
+            <div class="sheet">
+              <div class="sheet-head"><strong>${esc(cust ? cust.name : '')} • ${esc(colTitle)}</strong><button class="chip-sm" onclick="state.modal=null;render();">✕</button></div>
+              <div class="sheet-body stack-3">
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                  <div class="stat-box amber"><div style="font-size:9.5px; font-weight:700;">${vend ? 'BILLS' : 'CREDIT'}</div><div style="font-size:13px; font-weight:800;">${fmtPaise(cr)}</div></div>
+                  <div class="stat-box emerald"><div style="font-size:9.5px; font-weight:700;">PAID</div><div style="font-size:13px; font-weight:800;">${fmtPaise(pd)}</div></div>
+                  <div class="stat-box"><div style="font-size:9.5px; font-weight:700;">FIFO UNPAID</div><div style="font-size:13px; font-weight:800;" class="${fifoUnpaidInCell>0?'neg':'pos'}">${fmtPaise(fifoUnpaidInCell)}</div></div>
+                </div>
+                <div style="font-size:11px; color:var(--text-secondary); padding:8px 10px; background:var(--bg-subtle); border-radius:12px;">
+                  Period Net: <strong>${fmtPaise(net, true)}</strong> • FIFO Remaining Unpaid: <strong>${fifoUnpaidInCell === 0 ? '✓ Cleared' : fmtPaise(fifoUnpaidInCell)}</strong>
+                </div>
+                <div class="list-card">
+                  ${entries.map(e => `
+                    <div class="list-row" style="cursor:default;">
+                      <div>
+                        <div style="font-size:12.5px; font-weight:700;">${esc(e.itemDetails)}</div>
+                        <div style="font-size:10.5px; color:var(--text-muted);">${esc(fmtDateTime(e.createdAt))}${e.qtyNote ? ' • ' + esc(e.qtyNote) : ''}</div>
+                      </div>
+                      <strong class="${e.type==='credit'?'neg':'pos'}">${e.type==='credit'?'+':'-'}${fmtPaise(e.amountPaise)}</strong>
+                    </div>
+                  `).join('')}
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <button class="btn-outline" onclick="state.modal=null; state.showMatrixPage=false; state.activeCustomerId='${esc(m.customerId)}'; render();">Open Ledger</button>
+                  <button class="btn-emerald" onclick="state.modal=null; state.showMatrixPage=false; openCustomerInvoice('${esc(m.customerId)}'); state.invoiceMonth='${esc(invMonth)}'; render();">${vend ? 'Month Statement' : 'Month Invoice + QR'}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m.type === 'customer') {
+        const vend = m.partyType === 'vendor';
+        return `
+          <div class="sheet-backdrop" onclick="if(event.target===this){state.modal=null;render();}">
+            <div class="sheet">
+              <div class="sheet-head">
+                <strong>${m.editId ? (vend ? 'Edit Vendor' : 'Edit Customer') : (vend ? 'Add Vendor' : 'Add Customer')}</strong>
+                <button class="chip-sm" onclick="state.modal=null;render();">✕</button>
+              </div>
+              <form class="sheet-body stack-3" onsubmit="saveCustomerForm(event)">
+                <div class="pill-tabs">
+                  <button type="button" class="pill-tab ${!vend?'active':''}" onclick="state.modal.partyType='customer'; render();">📒 Customer</button>
+                  <button type="button" class="pill-tab ${vend?'active':''}" onclick="state.modal.partyType='vendor'; render();">🚚 Vendor (Supplier)</button>
+                </div>
+                <div>
+                  <label class="field-label">${vend ? 'Vendor / Supplier Name *' : 'Customer Name *'}</label>
+                  <input class="field-input" required value="${esc(m.name)}" oninput="state.modal.name=this.value" placeholder="${vend ? 'e.g. Annapurna Wholesale' : 'e.g. Ramesh Kumar'}" />
+                </div>
+                <div>
+                  <label class="field-label">Phone / WhatsApp Number (Optional)</label>
+                  <input class="field-input" type="tel" value="${esc(m.phone)}" oninput="state.modal.phone=this.value" placeholder="10-digit mobile (optional)" />
+                  <div style="font-size:11px; color:var(--text-muted); margin-top:4px; line-height:1.35;">
+                    Used to send ₹0 bill details &amp; reminders on WhatsApp or call. Leave blank if unavailable.
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label">Address / Note (Optional)</label>
+                  <input class="field-input" value="${esc(m.note)}" oninput="state.modal.note=this.value" placeholder="${vend ? 'e.g. Rice & Dal supplier • APMC' : 'e.g. Monthly khata • 2nd Cross'}" />
+                </div>
+                <div style="background:var(--bg-subtle); border:1px solid var(--border-card); border-radius:14px; padding:12px;" class="stack-3">
+                  <label class="field-label" style="margin-bottom:0;">Settlement / Salary Due Day (Optional)</label>
+                  <div style="display:grid; grid-template-columns:${m.dueType==='none' ? '1fr' : '1.4fr 1fr'}; gap:8px;">
+                    <select class="field-select" onchange="state.modal.dueType=this.value; if(this.value==='weekly_day' && state.modal.dueDay>6) state.modal.dueDay=6; if(this.value==='monthly_day' && (state.modal.dueDay<1||state.modal.dueDay>28)) state.modal.dueDay=7; render();">
+                      <option value="none" ${m.dueType==='none'?'selected':''}>No fixed due day</option>
+                      <option value="monthly_day" ${m.dueType==='monthly_day'?'selected':''}>Next Month Day (e.g. 5th / 7th)</option>
+                      <option value="weekly_day" ${m.dueType==='weekly_day'?'selected':''}>Weekly Settlement Day</option>
+                    </select>
+                    ${m.dueType === 'monthly_day' ? `
+                      <select class="field-select" onchange="state.modal.dueDay=Number(this.value)">
+                        ${Array.from({length: 28}, (_, i) => i + 1).map(d => `<option value="${d}" ${Number(m.dueDay)===d?'selected':''}>${ordinalDay(d)} of next mo</option>`).join('')}
+                      </select>
+                    ` : (m.dueType === 'weekly_day' ? `
+                      <select class="field-select" onchange="state.modal.dueDay=Number(this.value)">
+                        ${WEEKDAY_NAMES.map((wn, idx) => `<option value="${idx}" ${Number(m.dueDay)===idx?'selected':''}>Every ${wn}</option>`).join('')}
+                      </select>
+                    ` : '')}
+                  </div>
+                </div>
+                ${m.error ? `<div class="error-box">${esc(m.error)}</div>` : ''}
+                <button class="btn-emerald" type="submit">${m.editId ? 'Save Changes' : (vend ? 'Add Vendor' : 'Add Customer')}</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m.type === 'entry') {
+        const isCredit = m.entryType === 'credit';
+        const targetParty = store.customers.find(c => c.id === m.customerId);
+        const vend = isVendor(targetParty);
+        return `
+          <div class="sheet-backdrop" onclick="if(event.target===this){state.modal=null;render();}">
+            <div class="sheet">
+              <div class="sheet-head">
+                <strong>${m.editEntryId ? 'Edit Ledger Entry' : (vend ? (isCredit ? 'Add Vendor Stock Bill' : 'Record Vendor Payment') : (isCredit ? 'Add Credit / Purchase' : 'Record Payment'))}</strong>
+                <button class="chip-sm" onclick="state.modal=null;render();">✕</button>
+              </div>
+              <form class="sheet-body stack-3" onsubmit="saveEntryForm(event)">
+                <div class="pill-tabs">
+                  <button type="button" class="pill-tab ${isCredit?'active':''}" onclick="state.modal.entryType='credit'; render();">${vend ? '📦 Stock Bill (Payable)' : '🛒 Credit (Udhar)'}</button>
+                  <button type="button" class="pill-tab ${!isCredit?'active':''}" onclick="state.modal.entryType='payment'; render();">${vend ? '✅ Paid Vendor' : '✅ Payment (Jama)'}</button>
+                </div>
+
+                ${isCredit ? `
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <button type="button" class="chip-sm" style="justify-content:center; padding:9px; background:var(--emerald-50); color:var(--emerald-700); border:1px solid var(--emerald-200);" onclick="state.modal.showScanner=!state.modal.showScanner; render();">
+                      📷 ${m.showScanner ? 'Hide Paper Scanner' : 'Scan Paper Slip'}
+                    </button>
+                    <button type="button" class="chip-sm" style="justify-content:center; padding:9px; background:var(--indigo-50); color:var(--indigo-700); border:1px solid var(--indigo-200);" onclick="startVoiceQuickFill()">
+                      🎙 ${m.voiceListening ? 'Listening...' : 'Voice Quick-Fill'}
+                    </button>
+                  </div>
+                ` : ''}
+
+                ${isCredit && m.showScanner ? `
+                  <div style="background:var(--bg-subtle); border:1px solid var(--border-card); border-radius:16px; padding:12px;" class="stack-3">
+                    <div class="row-between">
+                      <strong style="font-size:12px;">Paper Slip → Auto Total &amp; Diff Check</strong>
+                      <div style="display:flex; gap:4px;">
+                        <button type="button" class="chip-sm" onclick="loadSampleSlip('ok')">Sample 200</button>
+                        <button type="button" class="chip-sm" onclick="loadSampleSlip('diff')">Diff Check</button>
+                      </div>
+                    </div>
+                    <input type="file" accept="image/*" capture="environment" style="font-size:11px;" onchange="if(this.files[0]) handleSlipPhotoSelect(this.files[0]);" />
+                    ${m.billPhotoData ? `<img src="${esc(m.billPhotoData)}" alt="Slip" style="max-height:110px; border-radius:10px; object-fit:contain; border:1px solid var(--border-card); background:white;" />` : ''}
+                    ${m.scanBusy ? `<div style="font-size:12px; color:var(--emerald-700); font-weight:700;">Reading paper slip via Vision AI...</div>` : ''}
+                    <div>
+                      <label class="field-label">Extracted Slip Lines (item amount)</label>
+                      <textarea class="field-textarea" rows="4" placeholder="rice 100&#10;oil 100&#10;total 200 (optional)" oninput="updateSlipText(this.value)">${esc(m.slipText)}</textarea>
+                    </div>
+                    ${m.slipParsed && m.slipParsed.items.length ? `
+                      <div style="background:var(--bg-card); border:1px solid var(--border-card); border-radius:12px; padding:10px; font-size:12px;" class="stack-3">
+                        <div class="row-between">
+                          <span>Items (${m.slipParsed.items.length}): <strong>${esc(m.slipParsed.items.map(i => `${i.name} ₹${i.amount}`).join(', '))}</strong></span>
+                        </div>
+                        <div class="row-between">
+                          <span>Calculated Sum:</span>
+                          <strong class="pos" style="font-size:14px;">₹${m.slipParsed.computedTotal}</strong>
+                        </div>
+                        ${m.slipParsed.diff !== 0 ? `
+                          <div class="error-box" style="padding:8px 10px;">
+                            ⚠ Difference detected: Items sum ₹${m.slipParsed.computedTotal} vs Written Total ₹${m.slipParsed.writtenTotal} (Diff: ₹${Math.abs(m.slipParsed.diff)})
+                          </div>
+                          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                            <button type="button" class="btn-emerald" style="padding:8px; font-size:11.5px;" onclick="applyScannedSlip(false)">Use Sum (₹${m.slipParsed.computedTotal})</button>
+                            <button type="button" class="btn-amber" style="padding:8px; font-size:11.5px;" onclick="applyScannedSlip(true)">Use Written (₹${m.slipParsed.writtenTotal})</button>
+                          </div>
+                        ` : `
+                          <button type="button" class="btn-emerald" style="padding:9px; font-size:12px;" onclick="applyScannedSlip(false)">✓ Apply ₹${m.slipParsed.computedTotal} &amp; Items</button>
+                        `}
+                      </div>
+                    ` : ''}
+                  </div>
+                ` : ''}
+                <div>
+                  <label class="field-label">Customer / Vendor</label>
+                  <select class="field-select" onchange="state.modal.customerId=this.value; render();">
+                    ${store.customers.map(c => `<option value="${esc(c.id)}" ${c.id===m.customerId?'selected':''}>${esc(c.name)} ${isVendor(c) ? '(Vendor)' : '(Customer)'}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Amount (₹) *</label>
+                  <input class="field-input" type="number" step="0.01" min="0.01" required value="${esc(m.amount)}" oninput="state.modal.amount=this.value" placeholder="0.00" style="font-size:20px; font-weight:800;" />
+                </div>
+                <div>
+                  <label class="field-label">${isCredit ? (vend ? 'Stock / Goods Supplied' : 'Purchase Info (Items / Products)') : 'Payment Note'}</label>
+                  <input class="field-input" value="${esc(m.itemDetails)}" oninput="state.modal.itemDetails=this.value" placeholder="${isCredit ? 'e.g. Rice 10kg, Cooking Oil 2L' : 'e.g. Cash / UPI payment'}" />
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                  <div>
+                    <label class="field-label">${isCredit ? 'Qty / Bill Note' : 'Mode'}</label>
+                    ${isCredit ? `<input class="field-input" value="${esc(m.qtyNote)}" oninput="state.modal.qtyNote=this.value" placeholder="e.g. 2 bags • Bill #108" />` : `
+                      <select class="field-select" onchange="state.modal.paymentMode=this.value">
+                        <option value="UPI" ${m.paymentMode==='UPI'?'selected':''}>UPI (GPay/PhonePe)</option>
+                        <option value="Cash" ${m.paymentMode==='Cash'?'selected':''}>Cash</option>
+                        <option value="Bank" ${m.paymentMode==='Bank'?'selected':''}>Bank Transfer</option>
+                      </select>
+                    `}
+                  </div>
+                  <div>
+                    <label class="field-label">Date & Time</label>
+                    <input class="field-input" type="datetime-local" value="${esc(m.dateTime)}" oninput="state.modal.dateTime=this.value" />
+                  </div>
+                </div>
+                ${m.error ? `<div class="error-box">${esc(m.error)}</div>` : ''}
+                <button class="${isCredit ? 'btn-amber' : 'btn-emerald'}" type="submit">
+                  ${m.editEntryId ? 'Update Entry' : (isCredit ? (vend ? 'Save Stock Bill' : 'Save Credit (Udhar)') : (vend ? 'Save Vendor Payment' : 'Save Payment (Jama)'))}
+                </button>
+                ${m.editEntryId ? `<button type="button" class="btn-outline" style="color:var(--rose-700); border-color:var(--rose-200);" onclick="deleteEntry('${esc(m.editEntryId)}')">Delete Entry</button>` : ''}
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m.type === 'reminder') {
+        const cust = m.customer;
+        return `
+          <div class="sheet-backdrop" onclick="if(event.target===this){state.modal=null;render();}">
+            <div class="sheet">
+              <div class="sheet-head"><strong>Send Bill / Reminder (₹0)</strong><button class="chip-sm" onclick="state.modal=null;render();">✕</button></div>
+              <div class="sheet-body stack-3">
+                <div style="background:var(--emerald-50); border:1px solid var(--emerald-200); border-radius:14px; padding:10px 12px; font-size:12px; color:var(--emerald-700); font-weight:600;">
+                  Zero coin charges. Send via WhatsApp or copy/share via SMS if unavailable.
+                </div>
+                <div>
+                  <label class="field-label">Message Preview</label>
+                  <textarea class="field-textarea" rows="7" oninput="state.modal.message=this.value">${esc(m.message)}</textarea>
+                </div>
+                <button class="btn-emerald" onclick="openWhatsApp('${esc(cust.phone)}', state.modal.message); state.modal=null; render();">
+                  💬 Send on WhatsApp ${cust.phone ? '(' + esc(cust.phone) + ')' : ''}
+                </button>
+                <button class="btn-outline" onclick="copyText(state.modal.message, 'Message copied!')">📋 Copy for SMS / Share</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    function render() {
+      const isDark = document.body.classList.contains('dark');
+      const inLedger = Boolean(state.activeCustomerId);
+      const activeParty = inLedger ? store.customers.find(c => c.id === state.activeCustomerId) : null;
+      const activeIsVendor = isVendor(activeParty);
+
+      let content = '';
+      if (inLedger) content = renderCustomerDetail();
+      else if (state.showMatrixPage) content = renderMatrixPage();
+      else if (state.tab === 'home') content = renderHomeTab(isDark);
+      else if (state.tab === 'invoices') content = renderInvoicesTab();
+      else if (state.tab === 'activity') content = renderActivityTab();
+      else content = renderSettingsTab();
+
+      const bottomChrome = inLedger ? `
+        <div class="ledger-bottom-bar no-print">
+          <button class="btn-amber" onclick="openEntryModal('credit', '${esc(state.activeCustomerId)}')">${activeIsVendor ? '+ Stock Bill' : '+ Credit / Purchase'}</button>
+          <button class="btn-emerald" onclick="openEntryModal('payment', '${esc(state.activeCustomerId)}')">${activeIsVendor ? '+ Paid Vendor' : '+ Got Payment'}</button>
+        </div>
+      ` : (state.showMatrixPage ? '' : `
+        <div class="bottom-nav no-print">
+          <button class="nav-btn ${state.tab==='home'?'active':''}" onclick="state.tab='home'; render();">
+            <span style="font-size:18px;">📒</span><span>Ledger</span>
+          </button>
+          <button class="nav-btn ${state.tab==='invoices'?'active':''}" onclick="state.tab='invoices'; render();">
+            <span style="font-size:18px;">🧾</span><span>Invoices</span>
+          </button>
+          <button class="plus-fab" title="Fast Ledger Entry" onclick="openEntryModal('credit')">+</button>
+          <button class="nav-btn ${state.tab==='activity'?'active':''}" onclick="state.tab='activity'; render();">
+            <span style="font-size:18px;">📊</span><span>Activity</span>
+          </button>
+          <button class="nav-btn ${state.tab==='settings'?'active':''}" onclick="state.tab='settings'; render();">
+            <span style="font-size:18px;">⚙️</span><span>Settings</span>
+          </button>
+        </div>
+      `);
+
+      document.getElementById('app').innerHTML = `
+        ${state.toast ? `<div class="toast"><span>✓</span><span>${esc(state.toast)}</span></div>` : ''}
+        <div class="main-scroll">${content}</div>
+        ${bottomChrome}
+        ${renderModal()}
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
