@@ -18,6 +18,10 @@ Clean, ultra-simple, zero-bloat digital ledger for small merchants in India — 
 - **1-Tap WhatsApp Reminders (₹0 cost):** Pre-filled message with customer balance & merchant UPI details via `wa.me` or system share sheet.
 - **Invoices & Pay via UPI QR Code:** `Calendar Month`, `Due Cycle` (custom cut-off date), and `Unpaid (FIFO)` statement modes with embedded `upi://pay` QR (`qr_flutter`) and WhatsApp / PNG Image sharing.
 - **Shop & UPI Settings:** Shop Name, Phone, Merchant UPI ID + Static Shop QR preview, Light/Dark/System theme toggle, and JSON backup export.
+- **Optional Cloudflare D1 Cloud Backup (Freemium):**
+  - **Offline Free (₹0 forever):** Works 100% locally on the phone with unlimited parties & entries and zero sign-in required.
+  - **Cloud Free (Optional):** Email + OTP sign-in (via Cloudflare Workers + D1 + Resend) for multi-device backup up to `100` parties & `1,000` entries.
+  - **Cloud Pro:** Unlimited cloud backup & multi-device sync (`users.plan = 'pro'` in D1).
 
 ---
 
@@ -26,8 +30,13 @@ Clean, ultra-simple, zero-bloat digital ledger for small merchants in India — 
 ```text
 PattuBook/
 ├── .github/workflows/
-│   └── build_apk.yml          # Runs flutter test & builds Android APK / AAB
-├── flutter_app/               # Flutter Android app (Riverpod + SharedPreferences)
+│   ├── build_apk.yml          # Runs flutter test & builds Android APK / AAB
+│   └── deploy_backend.yml     # Creates/updates Cloudflare D1 DB & deploys Worker
+├── cloudflare_backend/        # Cloudflare Worker (TypeScript) + D1 SQL schema
+│   ├── schema.sql
+│   ├── wrangler.toml
+│   └── src/
+├── flutter_app/               # Flutter Android app (Riverpod + SharedPreferences + Cloud Sync)
 │   ├── pubspec.yaml
 │   ├── android/
 │   ├── lib/
@@ -35,6 +44,19 @@ PattuBook/
 └── prototype/
     └── index.html             # Single-file 430px mobile web preview with offline QR
 ```
+
+---
+
+## Cloudflare D1 + Resend Setup (Optional Cloud Sync)
+
+In **GitHub Repo → Settings → Secrets and variables → Actions**, add:
+- `CLOUDFLARE_API_TOKEN` — Cloudflare API token with **Workers Scripts: Edit** & **D1: Edit** permissions
+- `CLOUDFLARE_ACCOUNT_ID` — Your Cloudflare Account ID
+- `JWT_SECRET` — Long random string (`>= 32` chars) for signing auth JWTs & OTP hashes
+- `RESEND_API_KEY` — Resend API key for 6-digit signup / password-reset emails
+- `RESEND_FROM` — Verified sender email (e.g., `PattuBook <noreply@yourdomain.com>`)
+
+Pushing changes under `cloudflare_backend/**` (or manually running **Actions → Deploy PattuBook Cloudflare Backend**) automatically creates `pattubook-db` if missing, applies `schema.sql`, syncs Worker secrets, and deploys `pattubook-api.<your-subdomain>.workers.dev`. You can paste your deployed Worker URL into **Settings → Cloud Backup & Plan → Cloudflare Worker URL** inside the app.
 
 ---
 

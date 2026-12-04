@@ -14,6 +14,11 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const ProviderScope(child: PattuBookApp()));
+
+    for (int i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (find.text('PattuBook').evaluate().isNotEmpty) break;
+    }
     await tester.pumpAndSettle();
 
     expect(find.text('PattuBook'), findsOneWidget);
@@ -26,5 +31,10 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Ramesh Kumar'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Vendors ('));
+    await tester.pumpAndSettle();
+    expect(find.text('Annapurna Wholesale'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

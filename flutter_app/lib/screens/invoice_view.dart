@@ -369,38 +369,43 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
                 ),
                 Divider(height: 22, color: colors.divider),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          vend ? 'SUPPLIER / VENDOR' : 'BILLED TO',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: colors.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          customer.name,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                        if (customer.phone.isNotEmpty)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            customer.phone,
+                            vend ? 'SUPPLIER / VENDOR' : 'BILLED TO',
                             style: TextStyle(
-                              fontSize: 11,
-                              color: colors.textSecondary,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: colors.textMuted,
                             ),
                           ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            customer.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                          if (customer.phone.isNotEmpty)
+                            Text(
+                              customer.phone,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [

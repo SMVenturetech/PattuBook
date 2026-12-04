@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/ledger_models.dart';
+import '../services/cloud_sync_service.dart';
 import '../services/local_ledger_storage.dart';
 
 final localLedgerStorageProvider = Provider<LocalLedgerStorage>(
@@ -224,8 +225,351 @@ class LedgerNotifier extends StateNotifier<LedgerState> {
     );
     await _persist();
   }
+
+  Future<void> applyCloudSnapshot({
+    ShopProfile? shop,
+    required List<Customer> customers,
+    required List<LedgerEntry> entries,
+  }) async {
+    final localPhotos = {
+      for (final e in state.entries)
+        if (e.billPhotoBase64.isNotEmpty) e.id: e.billPhotoBase64,
+    };
+    final mergedEntries = entries
+        .map((e) => e.billPhotoBase64.isEmpty && localPhotos.containsKey(e.id)
+            ? e.copyWith(billPhotoBase64: localPhotos[e.id]!)
+            : e)
+        .toList();
+
+    state = LedgerState(
+      initializing: false,
+      shop: shop ?? state.shop,
+      customers: customers,
+      entries: mergedEntries,
+    );
+    await _persist();
+  }
 }
 
 final ledgerProvider = StateNotifierProvider<LedgerNotifier, LedgerState>((ref) {
   return LedgerNotifier(ref.watch(localLedgerStorageProvider));
+});
+
+final cloudSyncServiceProvider = Provider<CloudSyncService>(
+  (ref) => CloudSyncService(),
+);
+
+class CloudSyncState {
+  final bool initializing;
+  final bool busy;
+  final String apiUrl;
+  final String? token;
+  final CloudUser? user;
+  final CloudPlanLimits limits;
+  final CloudUsage? usage;
+  final DateTime? lastSyncedAt;
+  final String? errorMessage;
+
+  const CloudSyncState({
+    this.initializing = true,
+    this.busy = false,
+    this.apiUrl = kDefaultCloudApiUrl,
+    this.token,
+    this.user,
+    this.limits = const CloudPlanLimits(maxParties: 100, maxEntries: 1000),
+    this.usage,
+    this.lastSyncedAt,
+    this.errorMessage,
+  });
+
+  bool get isSignedIn => token != null && token!.isNotEmpty && user != null;
+  bool get isPro => user?.isPro ?? false;
+
+  CloudSyncState copyWith({
+    bool? initializing,
+    bool? busy,
+    String? apiUrl,
+    String? token,
+    bool clearToken = false,
+    CloudUser? user,
+    bool clearUser = false,
+    CloudPlanLimits? limits,
+    CloudUsage? usage,
+    DateTime? lastSyncedAt,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return CloudSyncState(
+      initializing: initializing ?? this.initializing,
+      busy: busy ?? this.busy,
+      apiUrl: apiUrl ?? this.apiUrl,
+      token: clearToken ? null : (token ?? this.token),
+      user: clearUser ? null : (user ?? this.user),
+      limits: limits ?? this.limits,
+      usage: usage ?? this.usage,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+}
+
+class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
+  final CloudSyncService _service;
+  final Ref _ref;
+
+  CloudSyncNotifier(this._service, this._ref) : super(const CloudSyncState()) {
+    _init();
+  }
+
+  Future<void> _init() async {
+    final session = await _service.loadSession();
+    state = state.copyWith(
+      initializing: false,
+      apiUrl: session.apiUrl,
+      token: session.token,
+      user: session.user,
+      lastSyncedAt: session.lastSyncedAt,
+      clearError: true,
+    );
+    if (session.token != null && session.user != null) {
+      await refreshPlan(silent: true);
+    }
+  }
+
+  Future<void> setApiUrl(String url) async {
+    final normalized = await _service.saveApiUrl(url);
+    state = state.copyWith(apiUrl: normalized, clearError: true);
+  }
+
+  Future<bool> sendSignupOtp({
+    required String name,
+    required String email,
+  }) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _service.sendSignupOtp(
+        apiUrl: state.apiUrl,
+        name: name,
+        email: email,
+      );
+      state = state.copyWith(busy: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(busy: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> register({
+    required String name,
+    required String email,
+    required String password,
+    required String otp,
+  }) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final res = await _service.register(
+        apiUrl: state.apiUrl,
+        name: name,
+        email: email,
+        password: password,
+        otp: otp,
+      );
+      state = state.copyWith(
+        busy: false,
+        token: res.token,
+        user: res.user,
+        clearError: true,
+      );
+      await refreshPlan(silent: true);
+      return true;
+    } catch (e) {
+      state = state.copyWith(busy: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> login({
+    required String email,
+    required String password,
+  }) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final res = await _service.login(
+        apiUrl: state.apiUrl,
+        email: email,
+        password: password,
+      );
+      state = state.copyWith(
+        busy: false,
+        token: res.token,
+        user: res.user,
+        clearError: true,
+      );
+      await refreshPlan(silent: true);
+      return true;
+    } catch (e) {
+      state = state.copyWith(busy: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> forgotPassword(String email) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _service.forgotPassword(apiUrl: state.apiUrl, email: email);
+      state = state.copyWith(busy: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(busy: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _service.resetPassword(
+        apiUrl: state.apiUrl,
+        email: email,
+        otp: otp,
+        newPassword: newPassword,
+      );
+      state = state.copyWith(busy: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(busy: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<void> refreshPlan({bool silent = false}) async {
+    final token = state.token;
+    if (token == null || token.isEmpty) return;
+    if (!silent) state = state.copyWith(busy: true, clearError: true);
+    try {
+      final status = await _service.fetchPlan(apiUrl: state.apiUrl, token: token);
+      final updatedUser = state.user == null
+          ? null
+          : CloudUser(
+              id: state.user!.id,
+              name: state.user!.name,
+              email: state.user!.email,
+              plan: status.plan,
+              planExpiresAt: status.planExpiresAt,
+              createdAt: state.user!.createdAt,
+            );
+      if (updatedUser != null) {
+        await _service.updateSavedUser(updatedUser);
+      }
+      state = state.copyWith(
+        busy: false,
+        user: updatedUser,
+        limits: status.limits,
+        usage: status.usage,
+      );
+    } catch (e) {
+      if (!silent) {
+        state = state.copyWith(busy: false, errorMessage: e.toString());
+      }
+    }
+  }
+
+  Future<CloudSyncPushResult?> pushToCloud() async {
+    final token = state.token;
+    if (token == null || token.isEmpty) {
+      state = state.copyWith(errorMessage: 'Sign in first to backup to cloud.');
+      return null;
+    }
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final ledger = _ref.read(ledgerProvider);
+      final res = await _service.pushLedger(
+        apiUrl: state.apiUrl,
+        token: token,
+        shop: ledger.shop,
+        customers: ledger.customers,
+        entries: ledger.entries,
+        replaceAll: true,
+      );
+      state = state.copyWith(
+        busy: false,
+        limits: res.limits,
+        usage: CloudUsage(
+          parties: res.syncedParties,
+          entries: res.syncedEntries,
+        ),
+        lastSyncedAt: res.serverTime,
+      );
+      return res;
+    } catch (e) {
+      state = state.copyWith(busy: false, errorMessage: e.toString());
+      return null;
+    }
+  }
+
+  Future<CloudSyncPullResult?> pullFromCloud() async {
+    final token = state.token;
+    if (token == null || token.isEmpty) {
+      state = state.copyWith(errorMessage: 'Sign in first to restore from cloud.');
+      return null;
+    }
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final res = await _service.pullLedger(apiUrl: state.apiUrl, token: token);
+      await _ref.read(ledgerProvider.notifier).applyCloudSnapshot(
+            shop: res.shop,
+            customers: res.customers,
+            entries: res.entries,
+          );
+      state = state.copyWith(
+        busy: false,
+        user: res.user,
+        limits: res.limits,
+        usage: CloudUsage(
+          parties: res.customers.length,
+          entries: res.entries.length,
+        ),
+        lastSyncedAt: res.serverTime,
+      );
+      return res;
+    } catch (e) {
+      state = state.copyWith(busy: false, errorMessage: e.toString());
+      return null;
+    }
+  }
+
+  Future<void> signOut() async {
+    await _service.clearSession();
+    state = CloudSyncState(
+      initializing: false,
+      apiUrl: state.apiUrl,
+    );
+  }
+
+  Future<bool> deleteCloudAccount() async {
+    final token = state.token;
+    if (token == null || token.isEmpty) return false;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _service.deleteAccount(apiUrl: state.apiUrl, token: token);
+      state = CloudSyncState(
+        initializing: false,
+        apiUrl: state.apiUrl,
+      );
+      return true;
+    } catch (e) {
+      state = state.copyWith(busy: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+}
+
+final cloudSyncProvider =
+    StateNotifierProvider<CloudSyncNotifier, CloudSyncState>((ref) {
+  return CloudSyncNotifier(ref.watch(cloudSyncServiceProvider), ref);
 });

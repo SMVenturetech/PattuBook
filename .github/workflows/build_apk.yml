@@ -65,7 +65,7 @@ jobs:
 
       - name: Run Unit & Widget Tests
         working-directory: ./flutter_app
-        run: flutter test
+        run: flutter test -r expanded
 
       - name: Build Android APK & Release AAB
         working-directory: ./flutter_app

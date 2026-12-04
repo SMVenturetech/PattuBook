@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Offline-first: NO SMS, NO Location, NO Contacts permissions required -->
+    <!-- Offline-first: NO SMS, NO Location, NO Contacts permissions required.
+         INTERNET is used only when the user opts into Cloudflare D1 Cloud Backup. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <queries>
         <intent>
