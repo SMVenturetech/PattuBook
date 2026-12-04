@@ -1588,7 +1588,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     ),
                                     FilledButton(
                                       style: FilledButton.styleFrom(
-                                        backgroundColor: AppPalette.rose600,
+                                        backgroundColor:
+                                            const Color(0xFFDC2626),
                                       ),
                                       onPressed: () =>
                                           Navigator.pop(dCtx, true),
