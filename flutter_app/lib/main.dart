@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 import 'state/ledger_providers.dart';
 import 'utils/ui_helpers.dart';
@@ -14,6 +15,7 @@ class PattuBookApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ledger = ref.watch(ledgerProvider);
+    final cloud = ref.watch(cloudSyncProvider);
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(
@@ -62,9 +64,9 @@ class PattuBookApp extends ConsumerWidget {
           ),
         ),
       ),
-      home: ledger.initializing
+      home: (ledger.initializing || cloud.initializing)
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-          : const HomeScreen(),
+          : (cloud.isSignedIn ? const HomeScreen() : const AuthScreen()),
     );
   }
 }

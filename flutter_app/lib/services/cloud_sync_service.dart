@@ -374,7 +374,7 @@ class CloudSyncService {
     } catch (e) {
       if (e is CloudApiException) rethrow;
       throw const CloudApiException(
-        'Cannot reach Cloudflare server. Check internet connection or Server URL.',
+        'Cannot reach PattuBook server. Check your internet connection.',
       );
     }
 

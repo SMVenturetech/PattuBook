@@ -7,7 +7,6 @@ import '../models/ledger_models.dart';
 import '../state/ledger_providers.dart';
 import '../utils/ledger_utils.dart';
 import '../utils/ui_helpers.dart';
-import 'auth_screen.dart';
 import 'customer_ledger_screen.dart';
 import 'invoice_view.dart';
 import 'matrix_screen.dart';
@@ -489,7 +488,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildHeader(LedgerState ledger, AppColors colors) {
     final dueCount = getDueNotifications(ledger.customers, ledger.entries).length;
-    final cloud = ref.watch(cloudSyncProvider);
     return Row(
       children: [
         Container(
@@ -543,55 +541,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        InkWell(
-          onTap: () {
-            if (cloud.isSignedIn) {
-              _openCloudAccountSheet(colors);
-            } else {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const AuthScreen()),
-              );
-            }
-          },
-          borderRadius: BorderRadius.circular(13),
-          child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: cloud.isSignedIn ? colors.emeraldBg : colors.card,
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: cloud.isSignedIn ? colors.emeraldBorder : colors.border,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  cloud.isSignedIn
-                      ? Icons.cloud_done_rounded
-                      : Icons.login_rounded,
-                  size: 15,
-                  color: cloud.isSignedIn
-                      ? colors.emeraldText
-                      : colors.textSecondary,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  cloud.isSignedIn ? 'Cloud' : 'Login',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: cloud.isSignedIn
-                        ? colors.emeraldText
-                        : colors.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 7),
         InkWell(
           onTap: () => _openDueNotificationsSheet(ledger),
           borderRadius: BorderRadius.circular(13),
@@ -1633,8 +1582,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: 6),
               Text(
                 cloud.isSignedIn
-                    ? 'Export your ledger or sync from Cloudflare D1 (${cloud.user!.email}).'
-                    : 'Sign in with Email OTP or export your local ledger anytime.',
+                    ? 'Export your ledger or manage your PattuBook account (${cloud.user!.email}).'
+                    : 'Export your local ledger data anytime.',
                 style: TextStyle(fontSize: 12, color: colors.textSecondary),
               ),
               const SizedBox(height: 12),
@@ -1660,32 +1609,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       label: const Text('Export Data'),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppPalette.emerald600,
+                  if (cloud.isSignedIn) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppPalette.emerald600,
+                        ),
+                        onPressed: () => _openCloudAccountSheet(colors),
+                        icon: const Icon(Icons.manage_accounts_rounded,
+                            size: 17),
+                        label: const Text('Account'),
                       ),
-                      onPressed: () {
-                        if (cloud.isSignedIn) {
-                          _openCloudAccountSheet(colors);
-                        } else {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const AuthScreen(),
-                            ),
-                          );
-                        }
-                      },
-                      icon: Icon(
-                        cloud.isSignedIn
-                            ? Icons.cloud_sync_rounded
-                            : Icons.login_rounded,
-                        size: 17,
-                      ),
-                      label: Text(cloud.isSignedIn ? 'Cloud Sync' : 'Sign In'),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ],

@@ -118,9 +118,9 @@ async function sendOtpEmail(
   name: string,
   otp: string,
   purpose: 'signup' | 'reset'
-): Promise<boolean> {
+): Promise<{ ok: boolean; error?: string }> {
   if (!env.RESEND_API_KEY || !env.RESEND_FROM) {
-    return false;
+    return { ok: false, error: 'Email sender secrets are not configured.' };
   }
   const subject =
     purpose === 'signup'
@@ -152,7 +152,18 @@ async function sendOtpEmail(
       html,
     }),
   });
-  return res.ok;
+  if (!res.ok) {
+    try {
+      const errBody = (await res.json()) as { message?: string };
+      return {
+        ok: false,
+        error: errBody?.message || `Email provider error (${res.status})`,
+      };
+    } catch {
+      return { ok: false, error: `Email provider error (${res.status})` };
+    }
+  }
+  return { ok: true };
 }
 
 async function requireUser(
@@ -220,9 +231,9 @@ export default {
           .run();
 
         const sent = await sendOtpEmail(env, email, name, otp, 'signup');
-        if (!sent) {
+        if (!sent.ok) {
           return errorJson(
-            'Could not send verification email. Check Resend configuration.',
+            sent.error || 'Could not send verification email.',
             500
           );
         }

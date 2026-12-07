@@ -27,7 +27,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   bool _otpSent = false;
   bool _obscurePassword = true;
   bool _obscurePin = false;
-  bool _showWorkerUrl = false;
   String? _localError;
   String? _infoMessage;
 
@@ -39,15 +38,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _passwordCtrl = TextEditingController();
   final _pinCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
-  final _apiUrlCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _mode = widget.initialMode;
-    final cloud = ref.read(cloudSyncProvider);
     final ledger = ref.read(ledgerProvider);
-    _apiUrlCtrl.text = cloud.apiUrl;
     if (ledger.shop.shopName != 'My Store') {
       _shopNameCtrl.text = ledger.shop.shopName;
     }
@@ -69,7 +65,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     _passwordCtrl.dispose();
     _pinCtrl.dispose();
     _otpCtrl.dispose();
-    _apiUrlCtrl.dispose();
     super.dispose();
   }
 
@@ -82,15 +77,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     });
   }
 
-  Future<void> _saveWorkerUrlIfChanged() async {
-    final next = _apiUrlCtrl.text.trim();
-    if (next.isNotEmpty) {
-      await ref.read(cloudSyncProvider.notifier).setApiUrl(next);
-    }
-  }
-
   Future<void> _handleSendOtp() async {
-    await _saveWorkerUrlIfChanged();
     setState(() {
       _localError = null;
       _infoMessage = null;
@@ -144,7 +131,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Future<void> _handleSubmit() async {
-    await _saveWorkerUrlIfChanged();
     setState(() {
       _localError = null;
       _infoMessage = null;
@@ -169,7 +155,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         if (!mounted) return;
         if (ok) {
           showAppToast(context, 'Signed in with 4-digit PIN!');
-          Navigator.of(context).pop(true);
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop(true);
+          }
         } else {
           setState(() {
             _localError =
@@ -190,7 +178,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       if (ok) {
         showAppToast(context, 'Signed in to PattuBook!');
-        Navigator.of(context).pop(true);
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(true);
+        }
       } else {
         setState(() {
           _localError =
@@ -253,8 +243,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           );
       if (!mounted) return;
       if (ok) {
-        showAppToast(context, 'Account created & shop profile synced!');
-        Navigator.of(context).pop(true);
+        showAppToast(context, 'Account created & shop profile saved!');
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(true);
+        }
       } else {
         setState(() {
           _localError = ref.read(cloudSyncProvider).errorMessage ??
@@ -307,27 +299,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     return Scaffold(
       backgroundColor: colors.bg,
-      appBar: AppBar(
-        backgroundColor: colors.bg,
-        elevation: 0,
-        title: Text(
-          'PattuBook Account',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            color: colors.textPrimary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Use Offline'),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
           children: [
             Container(
               padding: const EdgeInsets.all(16),
@@ -356,16 +330,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Cloudflare D1 Sync',
+                          'PattuBook',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 16,
+                            fontSize: 18,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Sign in with Password or 4-Digit PIN to sync & export across devices.',
+                          'Sign in with Password or 4-Digit PIN to manage your store ledger.',
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 11.5,
@@ -707,34 +681,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.center,
-              child: TextButton(
-                onPressed: () =>
-                    setState(() => _showWorkerUrl = !_showWorkerUrl),
-                child: Text(
-                  _showWorkerUrl
-                      ? 'Hide Server URL'
-                      : 'Cloudflare Worker Server URL',
-                  style: TextStyle(fontSize: 11.5, color: colors.textMuted),
-                ),
-              ),
-            ),
-            if (_showWorkerUrl) ...[
-              TextField(
-                controller: _apiUrlCtrl,
-                keyboardType: TextInputType.url,
-                decoration: InputDecoration(
-                  labelText: 'Cloudflare Worker URL',
-                  filled: true,
-                  fillColor: colors.card,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
