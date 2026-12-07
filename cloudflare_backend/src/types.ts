@@ -65,6 +65,7 @@ export interface LedgerEntryRow {
   item_details: string;
   qty_note: string;
   payment_mode: string;
+  bill_photo_base64?: string;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

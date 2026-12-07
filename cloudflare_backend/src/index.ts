@@ -87,6 +87,17 @@ async function ensureUserSchema(db: D1Database): Promise<void> {
   for (const sql of alters) {
     await db.prepare(sql).run();
   }
+  const entryInfo = await db
+      .prepare('PRAGMA table_info(ledger_entries)')
+      .all<{ name: string }>();
+  const entryCols = new Set((entryInfo.results || []).map((r) => r.name));
+  if (!entryCols.has('bill_photo_base64')) {
+    await db
+      .prepare(
+        "ALTER TABLE ledger_entries ADD COLUMN bill_photo_base64 TEXT NOT NULL DEFAULT ''"
+      )
+      .run();
+  }
   schemaChecked = true;
 }
 
@@ -595,6 +606,7 @@ export default {
             itemDetails: e.item_details,
             qtyNote: e.qty_note,
             paymentMode: e.payment_mode,
+            billPhotoBase64: e.bill_photo_base64 || '',
             createdAt: e.created_at,
           })),
         });
@@ -621,6 +633,7 @@ export default {
             itemDetails?: string;
             qtyNote?: string;
             paymentMode?: string;
+            billPhotoBase64?: string;
             createdAt?: string;
           }>;
           replaceAll?: boolean;
@@ -722,10 +735,14 @@ export default {
         for (const e of entries) {
           if (!e.id || !e.customerId) continue;
           const eType = e.type === 'payment' ? 'payment' : 'credit';
+          const photo =
+            typeof e.billPhotoBase64 === 'string' && e.billPhotoBase64.length <= 650000
+              ? e.billPhotoBase64
+              : '';
           stmts.push(
             env.DB.prepare(
-              `INSERT INTO ledger_entries (id, user_id, party_id, entry_type, amount_paise, item_details, qty_note, payment_mode, created_at, updated_at, deleted_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+              `INSERT INTO ledger_entries (id, user_id, party_id, entry_type, amount_paise, item_details, qty_note, payment_mode, bill_photo_base64, created_at, updated_at, deleted_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
                ON CONFLICT(user_id, id) DO UPDATE SET
                  party_id = excluded.party_id,
                  entry_type = excluded.entry_type,
@@ -733,6 +750,7 @@ export default {
                  item_details = excluded.item_details,
                  qty_note = excluded.qty_note,
                  payment_mode = excluded.payment_mode,
+                 bill_photo_base64 = excluded.bill_photo_base64,
                  created_at = excluded.created_at,
                  updated_at = excluded.updated_at,
                  deleted_at = NULL`
@@ -745,6 +763,7 @@ export default {
               (e.itemDetails || '').trim(),
               (e.qtyNote || '').trim(),
               eType === 'payment' ? (e.paymentMode || '').trim() : '',
+              photo,
               e.createdAt || nowIso,
               nowIso
             )

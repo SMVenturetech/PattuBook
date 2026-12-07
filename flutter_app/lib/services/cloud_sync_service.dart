@@ -329,6 +329,7 @@ class CloudSyncService {
                 'itemDetails': e.itemDetails,
                 'qtyNote': e.qtyNote,
                 'paymentMode': e.paymentMode,
+                'billPhotoBase64': e.billPhotoBase64,
                 'createdAt': e.createdAt.toIso8601String(),
               })
           .toList(),

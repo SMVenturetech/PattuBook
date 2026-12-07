@@ -54,7 +54,7 @@ In **GitHub Repo → Settings → Secrets and variables → Actions**, add:
 - `CLOUDFLARE_ACCOUNT_ID` — Your Cloudflare Account ID
 - `JWT_SECRET` — Long random string (`>= 32` chars) for signing auth JWTs & OTP hashes
 - `RESEND_API_KEY` — Resend API key for 6-digit signup / password-reset emails
-- `RESEND_FROM` — Verified sender email (e.g., `PattuBook <noreply@yourdomain.com>`)
+- `RESEND_FROM` — Verified sender email (e.g., `PattuBook <noreply@mail.smventuretech.com>`)
 
 Pushing changes under `cloudflare_backend/**` (or manually running **Actions → Deploy PattuBook Cloudflare Backend**) automatically creates `pattubook-db` if missing, applies `schema.sql`, syncs Worker secrets, and deploys `pattubook-api.<your-subdomain>.workers.dev`. You can paste your deployed Worker URL into **Settings → Cloud Backup & Plan → Cloudflare Worker URL** inside the app.
 

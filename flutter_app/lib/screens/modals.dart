@@ -24,6 +24,7 @@ Future<Customer?> showCustomerFormSheet({
   final noteCtrl = TextEditingController(text: existing?.note ?? '');
   var dueType = existing?.dueType ?? DueScheduleType.none;
   var dueDay = existing?.dueDay ?? 7;
+  var saving = false;
   String? error;
 
   return showModalBottomSheet<Customer>(
@@ -275,40 +276,57 @@ Future<Customer?> showCustomerFormSheet({
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  onPressed: () async {
-                    final name = nameCtrl.text.trim();
-                    if (name.isEmpty) {
-                      setSheetState(() => error = 'Please enter a name.');
-                      return;
-                    }
-                    final notifier = ref.read(ledgerProvider.notifier);
-                    if (existing != null) {
-                      final updated = existing.copyWith(
-                        partyType: partyType,
-                        name: name,
-                        phone: phoneCtrl.text.trim(),
-                        note: noteCtrl.text.trim(),
-                        dueType: dueType,
-                        dueDay: dueDay,
-                      );
-                      await notifier.updateCustomer(updated);
-                      if (ctx.mounted) Navigator.pop(ctx, updated);
-                    } else {
-                      final created = await notifier.addCustomer(
-                        partyType: partyType,
-                        name: name,
-                        phone: phoneCtrl.text.trim(),
-                        note: noteCtrl.text.trim(),
-                        dueType: dueType,
-                        dueDay: dueDay,
-                      );
-                      if (ctx.mounted) Navigator.pop(ctx, created);
-                    }
-                  },
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final name = nameCtrl.text.trim();
+                          if (name.isEmpty) {
+                            setSheetState(() => error = 'Please enter a name.');
+                            return;
+                          }
+                          setSheetState(() {
+                            saving = true;
+                            error = null;
+                          });
+                          try {
+                            final notifier = ref.read(ledgerProvider.notifier);
+                            if (existing != null) {
+                              final updated = existing.copyWith(
+                                partyType: partyType,
+                                name: name,
+                                phone: phoneCtrl.text.trim(),
+                                note: noteCtrl.text.trim(),
+                                dueType: dueType,
+                                dueDay: dueDay,
+                              );
+                              await notifier.updateCustomer(updated);
+                              if (ctx.mounted) Navigator.pop(ctx, updated);
+                            } else {
+                              final created = await notifier.addCustomer(
+                                partyType: partyType,
+                                name: name,
+                                phone: phoneCtrl.text.trim(),
+                                note: noteCtrl.text.trim(),
+                                dueType: dueType,
+                                dueDay: dueDay,
+                              );
+                              if (ctx.mounted) Navigator.pop(ctx, created);
+                            }
+                          } catch (e) {
+                            if (ctx.mounted) {
+                              setSheetState(() {
+                                saving = false;
+                                error = e.toString();
+                              });
+                            }
+                          }
+                        },
                   child: Text(
-                    existing == null
-                        ? (vend ? 'Add Vendor' : 'Add Customer')
-                        : 'Save Changes',
+                    saving
+                        ? 'Saving...'
+                        : (existing == null
+                            ? (vend ? 'Add Vendor' : 'Add Customer')
+                            : 'Save Changes'),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -365,6 +383,7 @@ Future<bool?> showLedgerEntrySheet({
   }
   bool showScanner = false;
   bool showVoiceFill = false;
+  bool saving = false;
   ParsedPaperSlip? parsedSlip;
   String? error;
 
@@ -615,8 +634,8 @@ Future<bool?> showLedgerEntrySheet({
                                     final picked =
                                         await ImagePicker().pickImage(
                                       source: ImageSource.camera,
-                                      maxWidth: 900,
-                                      imageQuality: 70,
+                                      maxWidth: 720,
+                                      imageQuality: 55,
                                     );
                                     if (picked == null) return;
                                     final bytes = await picked.readAsBytes();
@@ -640,8 +659,8 @@ Future<bool?> showLedgerEntrySheet({
                                     final picked =
                                         await ImagePicker().pickImage(
                                       source: ImageSource.gallery,
-                                      maxWidth: 900,
-                                      imageQuality: 70,
+                                      maxWidth: 720,
+                                      imageQuality: 55,
                                     );
                                     if (picked == null) return;
                                     final bytes = await picked.readAsBytes();
@@ -931,59 +950,79 @@ Future<bool?> showLedgerEntrySheet({
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  onPressed: () async {
-                    final parsed = double.tryParse(amountCtrl.text.trim());
-                    if (parsed == null || parsed <= 0) {
-                      setSheetState(
-                        () => error = 'Enter a valid amount greater than ₹0.',
-                      );
-                      return;
-                    }
-                    final amountPaise = (parsed * 100).round();
-                    final details = detailsCtrl.text.trim().isNotEmpty
-                        ? detailsCtrl.text.trim()
-                        : (isCredit
-                            ? (vend ? 'Stock purchase bill' : 'Credit purchase')
-                            : (vend
-                                ? 'Paid vendor ($paymentMode)'
-                                : 'Payment ($paymentMode)'));
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final parsed = double.tryParse(amountCtrl.text.trim());
+                          if (parsed == null || parsed <= 0) {
+                            setSheetState(
+                              () => error =
+                                  'Enter a valid amount greater than ₹0.',
+                            );
+                            return;
+                          }
+                          final amountPaise = (parsed * 100).round();
+                          final details = detailsCtrl.text.trim().isNotEmpty
+                              ? detailsCtrl.text.trim()
+                              : (isCredit
+                                  ? (vend
+                                      ? 'Stock purchase bill'
+                                      : 'Credit purchase')
+                                  : (vend
+                                      ? 'Paid vendor ($paymentMode)'
+                                      : 'Payment ($paymentMode)'));
 
-                    final notifier = ref.read(ledgerProvider.notifier);
-                    if (existing != null) {
-                      await notifier.updateEntry(
-                        existing.copyWith(
-                          customerId: selectedCustomerId,
-                          type: entryType,
-                          amountPaise: amountPaise,
-                          itemDetails: details,
-                          qtyNote: qtyNoteCtrl.text.trim(),
-                          paymentMode: isCredit ? '' : paymentMode,
-                          billPhotoBase64: billPhotoBase64,
-                          createdAt: selectedDateTime,
-                        ),
-                      );
-                    } else {
-                      await notifier.addEntry(
-                        customerId: selectedCustomerId,
-                        type: entryType,
-                        amountPaise: amountPaise,
-                        itemDetails: details,
-                        qtyNote: qtyNoteCtrl.text.trim(),
-                        paymentMode: isCredit ? '' : paymentMode,
-                        billPhotoBase64: billPhotoBase64,
-                        createdAt: selectedDateTime,
-                      );
-                    }
-                    if (ctx.mounted) Navigator.pop(ctx, true);
-                  },
+                          setSheetState(() {
+                            saving = true;
+                            error = null;
+                          });
+                          try {
+                            final notifier = ref.read(ledgerProvider.notifier);
+                            if (existing != null) {
+                              await notifier.updateEntry(
+                                existing.copyWith(
+                                  customerId: selectedCustomerId,
+                                  type: entryType,
+                                  amountPaise: amountPaise,
+                                  itemDetails: details,
+                                  qtyNote: qtyNoteCtrl.text.trim(),
+                                  paymentMode: isCredit ? '' : paymentMode,
+                                  billPhotoBase64: billPhotoBase64,
+                                  createdAt: selectedDateTime,
+                                ),
+                              );
+                            } else {
+                              await notifier.addEntry(
+                                customerId: selectedCustomerId,
+                                type: entryType,
+                                amountPaise: amountPaise,
+                                itemDetails: details,
+                                qtyNote: qtyNoteCtrl.text.trim(),
+                                paymentMode: isCredit ? '' : paymentMode,
+                                billPhotoBase64: billPhotoBase64,
+                                createdAt: selectedDateTime,
+                              );
+                            }
+                            if (ctx.mounted) Navigator.pop(ctx, true);
+                          } catch (e) {
+                            if (ctx.mounted) {
+                              setSheetState(() {
+                                saving = false;
+                                error = e.toString();
+                              });
+                            }
+                          }
+                        },
                   child: Text(
-                    existing != null
-                        ? 'Update Entry'
-                        : (isCredit
-                            ? (vend ? 'Save Stock Bill' : 'Save Credit')
-                            : (vend
-                                ? 'Save Vendor Payment'
-                                : 'Save Payment')),
+                    saving
+                        ? 'Saving...'
+                        : (existing != null
+                            ? 'Update Entry'
+                            : (isCredit
+                                ? (vend ? 'Save Stock Bill' : 'Save Credit')
+                                : (vend
+                                    ? 'Save Vendor Payment'
+                                    : 'Save Payment'))),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -998,12 +1037,27 @@ Future<bool?> showLedgerEntrySheet({
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    onPressed: () async {
-                      await ref
-                          .read(ledgerProvider.notifier)
-                          .deleteEntry(existing.id);
-                      if (ctx.mounted) Navigator.pop(ctx, true);
-                    },
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            setSheetState(() {
+                              saving = true;
+                              error = null;
+                            });
+                            try {
+                              await ref
+                                  .read(ledgerProvider.notifier)
+                                  .deleteEntry(existing.id);
+                              if (ctx.mounted) Navigator.pop(ctx, true);
+                            } catch (e) {
+                              if (ctx.mounted) {
+                                setSheetState(() {
+                                  saving = false;
+                                  error = e.toString();
+                                });
+                              }
+                            }
+                          },
                     child: const Text(
                       'Delete Entry',
                       style: TextStyle(fontWeight: FontWeight.w700),

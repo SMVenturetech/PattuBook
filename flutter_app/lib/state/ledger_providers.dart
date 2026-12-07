@@ -47,14 +47,14 @@ class LedgerState {
   final List<LedgerEntry> entries;
 
   const LedgerState({
-    this.initializing = true,
+    this.initializing = false,
     required this.shop,
     this.customers = const [],
     this.entries = const [],
   });
 
   factory LedgerState.initial() => LedgerState(
-        initializing: true,
+        initializing: false,
         shop: ShopProfile.defaults(),
       );
 
@@ -73,36 +73,24 @@ class LedgerState {
   }
 }
 
+/// Manages ledger state backed directly by Cloudflare D1 (no local DB storage).
 class LedgerNotifier extends StateNotifier<LedgerState> {
   final LocalLedgerStorage _storage;
+  final Ref _ref;
 
-  LedgerNotifier(this._storage) : super(LedgerState.initial()) {
-    _init();
-  }
+  LedgerNotifier(this._storage, this._ref) : super(LedgerState.initial());
 
-  Future<void> _init() async {
-    final snap = await _storage.load();
-    state = LedgerState(
-      initializing: false,
-      shop: snap.shop,
-      customers: snap.customers,
-      entries: snap.entries,
-    );
-  }
-
-  Future<void> _persist() async {
-    await _storage.save(
-      LedgerSnapshot(
-        shop: state.shop,
-        customers: state.customers,
-        entries: state.entries,
-      ),
-    );
+  Future<void> _commitToCloud(LedgerState next) async {
+    await _ref.read(cloudSyncProvider.notifier).pushSnapshotOrThrow(
+          shop: next.shop,
+          customers: next.customers,
+          entries: next.entries,
+        );
+    state = next;
   }
 
   Future<void> updateShop(ShopProfile shop) async {
-    state = state.copyWith(shop: shop);
-    await _persist();
+    await _commitToCloud(state.copyWith(shop: shop));
   }
 
   Future<Customer> addCustomer({
@@ -124,26 +112,24 @@ class LedgerNotifier extends StateNotifier<LedgerState> {
       dueDay: dueDay,
       createdAt: DateTime.now(),
     );
-    state = state.copyWith(customers: [c, ...state.customers]);
-    await _persist();
+    await _commitToCloud(state.copyWith(customers: [c, ...state.customers]));
     return c;
   }
 
   Future<void> updateCustomer(Customer updated) async {
-    state = state.copyWith(
-      customers: state.customers
-          .map((c) => c.id == updated.id ? updated : c)
-          .toList(),
-    );
-    await _persist();
+    final nextCustomers =
+        state.customers.map((c) => c.id == updated.id ? updated : c).toList();
+    await _commitToCloud(state.copyWith(customers: nextCustomers));
   }
 
   Future<void> deleteCustomer(String customerId) async {
-    state = state.copyWith(
-      customers: state.customers.where((c) => c.id != customerId).toList(),
-      entries: state.entries.where((e) => e.customerId != customerId).toList(),
+    final nextCustomers =
+        state.customers.where((c) => c.id != customerId).toList();
+    final nextEntries =
+        state.entries.where((e) => e.customerId != customerId).toList();
+    await _commitToCloud(
+      state.copyWith(customers: nextCustomers, entries: nextEntries),
     );
-    await _persist();
   }
 
   Future<void> addEntry({
@@ -167,23 +153,18 @@ class LedgerNotifier extends StateNotifier<LedgerState> {
       billPhotoBase64: billPhotoBase64,
       createdAt: createdAt ?? DateTime.now(),
     );
-    state = state.copyWith(entries: [entry, ...state.entries]);
-    await _persist();
+    await _commitToCloud(state.copyWith(entries: [entry, ...state.entries]));
   }
 
   Future<void> updateEntry(LedgerEntry updated) async {
-    state = state.copyWith(
-      entries:
-          state.entries.map((e) => e.id == updated.id ? updated : e).toList(),
-    );
-    await _persist();
+    final nextEntries =
+        state.entries.map((e) => e.id == updated.id ? updated : e).toList();
+    await _commitToCloud(state.copyWith(entries: nextEntries));
   }
 
   Future<void> deleteEntry(String entryId) async {
-    state = state.copyWith(
-      entries: state.entries.where((e) => e.id != entryId).toList(),
-    );
-    await _persist();
+    final nextEntries = state.entries.where((e) => e.id != entryId).toList();
+    await _commitToCloud(state.copyWith(entries: nextEntries));
   }
 
   String exportBackupJson() {
@@ -198,50 +179,45 @@ class LedgerNotifier extends StateNotifier<LedgerState> {
 
   Future<void> importBackupJson(String raw) async {
     final snap = _storage.decodeJson(raw);
-    state = LedgerState(
-      initializing: false,
-      shop: snap.shop,
-      customers: snap.customers,
-      entries: snap.entries,
+    await _commitToCloud(
+      LedgerState(
+        initializing: false,
+        shop: snap.shop,
+        customers: snap.customers,
+        entries: snap.entries,
+      ),
     );
-    await _persist();
   }
 
   Future<void> clearAllData() async {
-    state = state.copyWith(
-      customers: const [],
-      entries: const [],
+    await _commitToCloud(
+      state.copyWith(
+        customers: const [],
+        entries: const [],
+      ),
     );
-    await _persist();
   }
 
-  Future<void> applyCloudSnapshot({
+  void applyCloudSnapshot({
     ShopProfile? shop,
     required List<Customer> customers,
     required List<LedgerEntry> entries,
-  }) async {
-    final localPhotos = {
-      for (final e in state.entries)
-        if (e.billPhotoBase64.isNotEmpty) e.id: e.billPhotoBase64,
-    };
-    final mergedEntries = entries
-        .map((e) => e.billPhotoBase64.isEmpty && localPhotos.containsKey(e.id)
-            ? e.copyWith(billPhotoBase64: localPhotos[e.id]!)
-            : e)
-        .toList();
-
+  }) {
     state = LedgerState(
       initializing: false,
       shop: shop ?? state.shop,
       customers: customers,
-      entries: mergedEntries,
+      entries: entries,
     );
-    await _persist();
+  }
+
+  void resetInMemory() {
+    state = LedgerState.initial();
   }
 }
 
 final ledgerProvider = StateNotifierProvider<LedgerNotifier, LedgerState>((ref) {
-  return LedgerNotifier(ref.watch(localLedgerStorageProvider));
+  return LedgerNotifier(ref.watch(localLedgerStorageProvider), ref);
 });
 
 final cloudSyncServiceProvider = Provider<CloudSyncService>(
@@ -313,7 +289,6 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
   Future<void> _init() async {
     final session = await _service.loadSession();
     state = state.copyWith(
-      initializing: false,
       apiUrl: session.apiUrl,
       token: session.token,
       user: session.user,
@@ -321,8 +296,10 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
       clearError: true,
     );
     if (session.token != null && session.user != null) {
+      await pullFromCloud(silent: true);
       await refreshPlan(silent: true);
     }
+    state = state.copyWith(initializing: false);
   }
 
   Future<void> setApiUrl(String url) async {
@@ -372,8 +349,13 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
         pin: pin,
         otp: otp,
       );
-      await _ref.read(ledgerProvider.notifier).updateShop(res.shop);
+      _ref.read(ledgerProvider.notifier).applyCloudSnapshot(
+            shop: res.shop,
+            customers: const [],
+            entries: const [],
+          );
       state = state.copyWith(
+        initializing: false,
         busy: false,
         token: res.token,
         user: res.user,
@@ -401,19 +383,13 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
         pin: pin,
       );
       state = state.copyWith(
+        initializing: false,
         busy: false,
         token: res.token,
         user: res.user,
         clearError: true,
       );
-      final currentLedger = _ref.read(ledgerProvider);
-      if (currentLedger.customers.isEmpty && currentLedger.entries.isEmpty) {
-        await pullFromCloud();
-      } else if (res.shop != null &&
-          currentLedger.shop.shopName == 'My Store' &&
-          currentLedger.shop.phone.isEmpty) {
-        await _ref.read(ledgerProvider.notifier).updateShop(res.shop!);
-      }
+      await pullFromCloud(silent: true);
       await refreshPlan(silent: true);
       return true;
     } catch (e) {
@@ -491,49 +467,79 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
     }
   }
 
-  Future<CloudSyncPushResult?> pushToCloud() async {
+  Future<CloudSyncPushResult> pushSnapshotOrThrow({
+    required ShopProfile shop,
+    required List<Customer> customers,
+    required List<LedgerEntry> entries,
+  }) async {
     final token = state.token;
     if (token == null || token.isEmpty) {
-      state = state.copyWith(errorMessage: 'Sign in first to backup to cloud.');
+      throw const CloudApiException('Sign in required to save data.');
+    }
+    final res = await _service.pushLedger(
+      apiUrl: state.apiUrl,
+      token: token,
+      shop: shop,
+      customers: customers,
+      entries: entries,
+      replaceAll: true,
+    );
+    state = state.copyWith(
+      limits: res.limits,
+      usage: CloudUsage(
+        parties: res.syncedParties,
+        entries: res.syncedEntries,
+      ),
+      lastSyncedAt: res.serverTime,
+      clearError: true,
+    );
+    return res;
+  }
+
+  Future<CloudSyncPushResult?> pushToCloud({bool silent = false}) async {
+    final token = state.token;
+    if (token == null || token.isEmpty) {
+      if (!silent) {
+        state =
+            state.copyWith(errorMessage: 'Sign in first to sync to cloud.');
+      }
       return null;
     }
-    state = state.copyWith(busy: true, clearError: true);
+    if (!silent) {
+      state = state.copyWith(busy: true, clearError: true);
+    }
     try {
       final ledger = _ref.read(ledgerProvider);
-      final res = await _service.pushLedger(
-        apiUrl: state.apiUrl,
-        token: token,
+      final res = await pushSnapshotOrThrow(
         shop: ledger.shop,
         customers: ledger.customers,
         entries: ledger.entries,
-        replaceAll: true,
       );
-      state = state.copyWith(
-        busy: false,
-        limits: res.limits,
-        usage: CloudUsage(
-          parties: res.syncedParties,
-          entries: res.syncedEntries,
-        ),
-        lastSyncedAt: res.serverTime,
-      );
+      if (!silent) state = state.copyWith(busy: false);
       return res;
     } catch (e) {
-      state = state.copyWith(busy: false, errorMessage: e.toString());
+      if (!silent) {
+        state = state.copyWith(busy: false, errorMessage: e.toString());
+      }
       return null;
     }
   }
 
-  Future<CloudSyncPullResult?> pullFromCloud() async {
+  Future<CloudSyncPullResult?> pullFromCloud({bool silent = false}) async {
     final token = state.token;
     if (token == null || token.isEmpty) {
-      state = state.copyWith(errorMessage: 'Sign in first to restore from cloud.');
+      if (!silent) {
+        state =
+            state.copyWith(errorMessage: 'Sign in first to load cloud data.');
+      }
       return null;
     }
-    state = state.copyWith(busy: true, clearError: true);
+    if (!silent) {
+      state = state.copyWith(busy: true, clearError: true);
+    }
     try {
       final res = await _service.pullLedger(apiUrl: state.apiUrl, token: token);
-      await _ref.read(ledgerProvider.notifier).applyCloudSnapshot(
+      _ref.read(ledgerProvider.notifier).applyCloudSnapshot(
             shop: res.shop,
             customers: res.customers,
             entries: res.entries,
@@ -547,6 +553,7 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
           entries: res.entries.length,
         ),
         lastSyncedAt: res.serverTime,
+        clearError: true,
       );
       return res;
     } catch (e) {
@@ -557,6 +564,7 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
 
   Future<void> signOut() async {
     await _service.clearSession();
+    _ref.read(ledgerProvider.notifier).resetInMemory();
     state = CloudSyncState(
       initializing: false,
       apiUrl: state.apiUrl,
@@ -569,6 +577,7 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
     state = state.copyWith(busy: true, clearError: true);
     try {
       await _service.deleteAccount(apiUrl: state.apiUrl, token: token);
+      _ref.read(ledgerProvider.notifier).resetInMemory();
       state = CloudSyncState(
         initializing: false,
         apiUrl: state.apiUrl,

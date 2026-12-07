@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
   item_details TEXT NOT NULL DEFAULT '',
   qty_note TEXT NOT NULL DEFAULT '',
   payment_mode TEXT NOT NULL DEFAULT '',
+  bill_photo_base64 TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   deleted_at TEXT,

@@ -130,7 +130,7 @@ void main() {
       expect(pinAuth.user.hasPin, isTrue);
     });
 
-    test('buildPushPayload omits local-only base64 bill photos', () {
+    test('buildPushPayload includes billPhotoBase64 for cloud storage', () {
       final service = CloudSyncService(
         client: MockClient((_) async => http.Response('{}', 200)),
       );
@@ -161,14 +161,14 @@ void main() {
             itemDetails: 'Rice 100 + Oil 100',
             qtyNote: '',
             paymentMode: '',
-            billPhotoBase64: 'LOCAL_BASE64_SHOULD_NOT_SYNC',
+            billPhotoBase64: 'CLOUD_BASE64_PHOTO_DATA',
             createdAt: DateTime(2026, 12, 2),
           ),
         ],
       );
 
       final encoded = jsonEncode(payload);
-      expect(encoded.contains('LOCAL_BASE64_SHOULD_NOT_SYNC'), isFalse);
+      expect(encoded.contains('CLOUD_BASE64_PHOTO_DATA'), isTrue);
       expect((payload['customers'] as List).length, 1);
       expect((payload['entries'] as List).length, 1);
     });

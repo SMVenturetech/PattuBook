@@ -1446,15 +1446,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     showAppToast(context, 'Shop name is required.');
                     return;
                   }
-                  await ref.read(ledgerProvider.notifier).updateShop(
-                        ShopProfile(
-                          shopName: name,
-                          phone: _shopPhoneCtrl.text.trim(),
-                          upiId: _shopUpiCtrl.text.trim(),
-                        ),
-                      );
-                  if (mounted) {
-                    showAppToast(context, 'Shop & UPI settings saved!');
+                  try {
+                    await ref.read(ledgerProvider.notifier).updateShop(
+                          ShopProfile(
+                            shopName: name,
+                            phone: _shopPhoneCtrl.text.trim(),
+                            upiId: _shopUpiCtrl.text.trim(),
+                          ),
+                        );
+                    if (mounted) {
+                      showAppToast(context, 'Shop & UPI settings saved!');
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      showAppToast(context, e.toString());
+                    }
                   }
                 },
                 child: const Text(
@@ -1582,8 +1588,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: 6),
               Text(
                 cloud.isSignedIn
-                    ? 'Export your ledger or manage your PattuBook account (${cloud.user!.email}).'
-                    : 'Export your local ledger data anytime.',
+                    ? 'Export your cloud ledger data or manage your PattuBook account (${cloud.user!.email}).'
+                    : 'Export your ledger data anytime.',
                 style: TextStyle(fontSize: 12, color: colors.textSecondary),
               ),
               const SizedBox(height: 12),

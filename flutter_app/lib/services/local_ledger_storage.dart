@@ -14,36 +14,23 @@ class LedgerSnapshot {
   });
 }
 
+/// Stores ONLY app theme preference on device. All shop, customer, vendor,
+/// and ledger entries live in Cloudflare D1.
 class LocalLedgerStorage {
-  static const _storeKey = 'pattubook_store_v2';
+  static const _legacyStoreKey = 'pattubook_store_v2';
   static const _themeKey = 'pattubook_theme_mode';
 
   Future<String> getThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
+    if (prefs.containsKey(_legacyStoreKey)) {
+      await prefs.remove(_legacyStoreKey);
+    }
     return prefs.getString(_themeKey) ?? 'system';
   }
 
   Future<void> setThemeMode(String mode) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_themeKey, mode);
-  }
-
-  Future<LedgerSnapshot> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storeKey);
-    if (raw != null && raw.isNotEmpty) {
-      try {
-        return decodeJson(raw);
-      } catch (_) {
-        // Fallback to clean empty ledger if local JSON was malformed
-      }
-    }
-    return createEmptySnapshot();
-  }
-
-  Future<void> save(LedgerSnapshot snapshot) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_storeKey, encodeJson(snapshot));
   }
 
   String encodeJson(LedgerSnapshot snapshot) {
