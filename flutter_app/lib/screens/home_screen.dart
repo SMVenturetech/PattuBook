@@ -551,32 +551,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         const SizedBox(width: 8),
         PopupMenuButton<AppLang>(
           tooltip: s.languageLabel,
+          constraints: const BoxConstraints(minWidth: 190, maxWidth: 340),
           onSelected: (next) =>
               ref.read(cloudSyncProvider.notifier).setPreferredLanguage(next),
-          itemBuilder: (_) => AppLang.values
-              .map(
-                (l) => PopupMenuItem<AppLang>(
-                  value: l,
-                  child: Row(
-                    children: [
-                      Icon(
-                        l == lang
-                            ? Icons.check_rounded
-                            : Icons.translate_rounded,
-                        size: 16,
-                        color: l == lang ? AppPalette.emerald600 : null,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        l == AppLang.en
-                            ? l.nativeName
-                            : '${l.nativeName} (${l.englishName})',
-                      ),
-                    ],
-                  ),
-                ),
-              )
-              .toList(),
+          itemBuilder: (_) => buildLanguageMenuItems(lang),
           child: Container(
             height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 7),

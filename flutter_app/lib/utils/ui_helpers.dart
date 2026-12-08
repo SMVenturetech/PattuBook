@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../l10n/app_strings.dart';
 import 'ledger_utils.dart';
 
 class AppPalette {
@@ -321,4 +322,36 @@ Future<void> showUpiQrDialog({
       ],
     ),
   );
+}
+
+/// Builds overflow-safe language picker menu items for [PopupMenuButton].
+List<PopupMenuEntry<AppLang>> buildLanguageMenuItems(AppLang currentLang) {
+  return AppLang.values
+      .map(
+        (l) => PopupMenuItem<AppLang>(
+          value: l,
+          child: Row(
+            children: [
+              Icon(
+                l == currentLang
+                    ? Icons.check_rounded
+                    : Icons.translate_rounded,
+                size: 16,
+                color: l == currentLang ? AppPalette.emerald600 : null,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  l == AppLang.en
+                      ? l.nativeName
+                      : '${l.nativeName} (${l.englishName})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      )
+      .toList();
 }
