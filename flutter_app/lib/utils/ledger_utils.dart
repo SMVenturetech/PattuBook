@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import '../l10n/app_strings.dart';
 import '../models/ledger_models.dart';
 
 const List<String> weekdayShortNames = [
@@ -815,21 +816,53 @@ String buildReminderMessage({
   required ShopProfile shop,
   required Customer customer,
   required int pendingPaise,
+  AppLang lang = AppLang.en,
 }) {
+  final s = AppStrings.of(lang);
   final buf = StringBuffer();
-  buf.writeln('Namaste ${customer.name} ji,');
+  final greeting = switch (lang) {
+    AppLang.ml => 'നമസ്കാരം ${customer.name},',
+    AppLang.ta => 'வணக்கம் ${customer.name},',
+    AppLang.hi => 'नमस्ते ${customer.name} जी,',
+    AppLang.en => 'Hello ${customer.name},',
+  };
+  buf.writeln(greeting);
   buf.writeln();
   final phonePart =
       shop.phone.trim().isNotEmpty ? ' (${shop.phone.trim()})' : '';
   if (customer.isVendor) {
-    buf.writeln('Ledger summary from *${shop.shopName}*$phonePart.');
-    buf.writeln('Current pending payable balance: *${formatPaise(pendingPaise)}*.');
+    final intro = switch (lang) {
+      AppLang.ml => '*${shop.shopName}*$phonePart-ൽ നിന്നുള്ള കണക്ക് വിവരങ്ങൾ:',
+      AppLang.ta => '*${shop.shopName}*$phonePart கணக்கு விவரம்:',
+      AppLang.hi => '*${shop.shopName}*$phonePart से खाते का विवरण:',
+      AppLang.en => 'Ledger summary from *${shop.shopName}*$phonePart.',
+    };
+    final bal = switch (lang) {
+      AppLang.ml => 'നൽകാനുള്ള ബാക്കി തുക: *${formatPaise(pendingPaise)}*.',
+      AppLang.ta => 'செலுத்த வேண்டிய நிலுவை: *${formatPaise(pendingPaise)}*.',
+      AppLang.hi => 'देना बाकी राशि: *${formatPaise(pendingPaise)}*।',
+      AppLang.en => 'Current pending payable balance: *${formatPaise(pendingPaise)}*.',
+    };
+    buf.writeln(intro);
+    buf.writeln(bal);
     buf.writeln();
-    buf.write('— Sent via PattuBook');
+    buf.write('— ${s.appName}');
     return buf.toString();
   }
-  buf.writeln('Friendly reminder from *${shop.shopName}*$phonePart.');
-  buf.writeln('Your pending ledger balance is *${formatPaise(pendingPaise)}*.');
+  final intro = switch (lang) {
+    AppLang.ml => '*${shop.shopName}*$phonePart-ൽ നിന്നുള്ള ഓർമ്മപ്പെടുത്തൽ:',
+    AppLang.ta => '*${shop.shopName}*$phonePart நினைவூட்டல்:',
+    AppLang.hi => '*${shop.shopName}*$phonePart से भुगतान रिमाइंडर:',
+    AppLang.en => 'Friendly reminder from *${shop.shopName}*$phonePart.',
+  };
+  final bal = switch (lang) {
+    AppLang.ml => 'നിങ്ങളുടെ ബാക്കി തുക: *${formatPaise(pendingPaise)}*.',
+    AppLang.ta => 'உங்கள் நிலுவைத் தொகை: *${formatPaise(pendingPaise)}*.',
+    AppLang.hi => 'आपकी बकाया राशि: *${formatPaise(pendingPaise)}*।',
+    AppLang.en => 'Your pending ledger balance is *${formatPaise(pendingPaise)}*.',
+  };
+  buf.writeln(intro);
+  buf.writeln(bal);
   if (shop.upiId.trim().isNotEmpty) {
     buf.writeln('UPI ID: ${shop.upiId.trim()}');
     if (pendingPaise > 0) {
@@ -839,45 +872,59 @@ String buildReminderMessage({
         amountPaise: pendingPaise,
         note: 'Ledger payment',
       );
-      buf.writeln('Pay via UPI: $uri');
+      final payLabel = switch (lang) {
+        AppLang.ml => 'UPI വഴി അടയ്ക്കുക',
+        AppLang.ta => 'UPI மூலம் செலுத்த',
+        AppLang.hi => 'UPI से भुगतान करें',
+        AppLang.en => 'Pay via UPI',
+      };
+      buf.writeln('$payLabel: $uri');
     }
   }
   buf.writeln();
-  buf.writeln('Thank you for your business!');
-  buf.write('— Sent via PattuBook');
+  final thanks = switch (lang) {
+    AppLang.ml => 'നന്ദി!',
+    AppLang.ta => 'நன்றி!',
+    AppLang.hi => 'धन्यवाद!',
+    AppLang.en => 'Thank you for your business!',
+  };
+  buf.writeln(thanks);
+  buf.write('— ${s.appName}');
   return buf.toString();
 }
 
 String buildInvoiceShareText({
   required ShopProfile shop,
   required StatementData invoice,
+  AppLang lang = AppLang.en,
 }) {
+  final s = AppStrings.of(lang);
   final vend = invoice.party.isVendor;
   final lines = <String>[
     '*${shop.shopName}*',
-    if (shop.phone.trim().isNotEmpty) 'Phone: ${shop.phone.trim()}',
-    '${vend ? 'Vendor Statement' : 'Statement'} — ${invoice.periodLabel}',
-    '${vend ? 'Vendor' : 'Customer'}: ${invoice.party.name}${invoice.party.phone.trim().isNotEmpty ? ' (${invoice.party.phone.trim()})' : ''}',
+    if (shop.phone.trim().isNotEmpty) '${s.phoneReq.replaceAll(' *', '')}: ${shop.phone.trim()}',
+    '${vend ? s.supplierVendorCaps : s.billedToCaps} — ${invoice.periodLabel}',
+    '${invoice.party.name}${invoice.party.phone.trim().isNotEmpty ? ' (${invoice.party.phone.trim()})' : ''}',
     '--------------------------------',
     if (!invoice.isFifoUnpaidView)
-      'Opening Balance: ${formatPaise(invoice.openingPaise, signed: true)}'
+      '${s.openingBalanceCaps}: ${formatPaise(invoice.openingPaise, signed: true)}'
     else
-      'Unpaid Bills (FIFO):',
+      '${s.unpaidBillsCaps} (FIFO):',
   ];
 
   if (invoice.entries.isEmpty) {
-    lines.add('No pending items in this statement.');
+    lines.add(s.noMatchingEntries);
   } else {
     final df = DateFormat('dd MMM');
     for (final e in invoice.entries) {
       final tag = invoice.isFifoUnpaidView
-          ? 'Unpaid'
+          ? s.unpaidBillsCaps
           : (vend
-              ? (e.isCredit ? 'Stock Bill' : 'Paid')
-              : (e.isCredit ? 'Credit' : 'Payment'));
+              ? (e.isCredit ? s.stockBillTag : s.paidTag)
+              : (e.isCredit ? s.creditTag : s.paymentTag));
       final desc = e.itemDetails.trim().isNotEmpty
           ? e.itemDetails.trim()
-          : (e.isCredit ? 'Credit purchase' : 'Payment received');
+          : (e.isCredit ? s.creditGivenTag : s.paymentReceivedTag);
       lines.add(
         '${df.format(e.createdAt.toLocal())} • $tag: ${formatPaise(e.amountPaise)} ($desc)',
       );
@@ -887,20 +934,20 @@ String buildInvoiceShareText({
   lines.add('--------------------------------');
   if (!invoice.isFifoUnpaidView) {
     lines.add(
-        '${vend ? 'Total Stock Bills' : 'Total Purchases'}: ${formatPaise(invoice.creditTotalPaise)}');
-    lines.add('Total Paid: ${formatPaise(invoice.paidTotalPaise)}');
+        '${vend ? s.stockBillsCaps : s.creditGivenCaps}: ${formatPaise(invoice.creditTotalPaise)}');
+    lines.add('${s.paymentsCaps}: ${formatPaise(invoice.paidTotalPaise)}');
   }
   lines.add(
-      '*${vend ? 'Closing Payable' : 'Closing Balance Due'}: ${formatPaise(invoice.closingPaise)}*');
+      '*${vend ? s.closingPayableCaps : s.closingDueCaps}: ${formatPaise(invoice.closingPaise)}*');
 
   if (!vend && invoice.closingPaise > 0 && shop.upiId.trim().isNotEmpty) {
     lines.add('');
-    lines.add('Pay via UPI ID: ${shop.upiId.trim()}');
+    lines.add('UPI ID: ${shop.upiId.trim()}');
     lines.add(
-      'UPI Link: ${buildUpiUri(upiId: shop.upiId, shopName: shop.shopName, amountPaise: invoice.closingPaise, note: '${invoice.periodLabel} Bill')}',
+      'UPI: ${buildUpiUri(upiId: shop.upiId, shopName: shop.shopName, amountPaise: invoice.closingPaise, note: '${invoice.periodLabel} Bill')}',
     );
   }
   lines.add('');
-  lines.add('Generated with PattuBook (₹0 fee)');
+  lines.add('— ${s.appName}');
   return lines.join('\n');
 }

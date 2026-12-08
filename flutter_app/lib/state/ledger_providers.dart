@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../l10n/app_strings.dart';
 import '../models/ledger_models.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/local_ledger_storage.dart';
@@ -38,6 +39,35 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
 final themeModeProvider =
     StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
   return ThemeModeNotifier(ref.watch(localLedgerStorageProvider));
+});
+
+class LanguageNotifier extends StateNotifier<AppLang> {
+  final LocalLedgerStorage _storage;
+
+  LanguageNotifier(this._storage) : super(AppLang.en) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    final saved = await _storage.getPreferredLang();
+    if (saved.isNotEmpty) {
+      state = AppLang.fromCode(saved);
+    }
+  }
+
+  Future<void> setLangLocal(AppLang lang) async {
+    state = lang;
+    await _storage.setPreferredLang(lang.code);
+  }
+}
+
+final languageProvider =
+    StateNotifierProvider<LanguageNotifier, AppLang>((ref) {
+  return LanguageNotifier(ref.watch(localLedgerStorageProvider));
+});
+
+final stringsProvider = Provider<AppStrings>((ref) {
+  return AppStrings.of(ref.watch(languageProvider));
 });
 
 class LedgerState {
@@ -249,6 +279,8 @@ class CloudSyncState {
 
   bool get isSignedIn => token != null && token!.isNotEmpty && user != null;
   bool get isPro => user?.isPro ?? false;
+  bool get needsLanguageSetup =>
+      isSignedIn && (user?.preferredLang.isEmpty ?? true);
 
   CloudSyncState copyWith({
     bool? initializing,
@@ -296,6 +328,12 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
       clearError: true,
     );
     if (session.token != null && session.user != null) {
+      final userLang = session.user!.preferredLang;
+      if (userLang.isNotEmpty) {
+        await _ref
+            .read(languageProvider.notifier)
+            .setLangLocal(AppLang.fromCode(userLang));
+      }
       await pullFromCloud(silent: true);
       await refreshPlan(silent: true);
     }
@@ -389,6 +427,11 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
         user: res.user,
         clearError: true,
       );
+      if (res.user.preferredLang.isNotEmpty) {
+        await _ref
+            .read(languageProvider.notifier)
+            .setLangLocal(AppLang.fromCode(res.user.preferredLang));
+      }
       await pullFromCloud(silent: true);
       await refreshPlan(silent: true);
       return true;
@@ -446,6 +489,7 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
               phone: state.user!.phone,
               upiId: state.user!.upiId,
               hasPin: state.user!.hasPin,
+              preferredLang: state.user!.preferredLang,
               email: state.user!.email,
               plan: status.plan,
               planExpiresAt: status.planExpiresAt,
@@ -555,10 +599,40 @@ class CloudSyncNotifier extends StateNotifier<CloudSyncState> {
         lastSyncedAt: res.serverTime,
         clearError: true,
       );
+      if (res.user.preferredLang.isNotEmpty) {
+        await _ref
+            .read(languageProvider.notifier)
+            .setLangLocal(AppLang.fromCode(res.user.preferredLang));
+      }
       return res;
     } catch (e) {
       state = state.copyWith(busy: false, errorMessage: e.toString());
       return null;
+    }
+  }
+
+  Future<void> setPreferredLanguage(AppLang lang) async {
+    await _ref.read(languageProvider.notifier).setLangLocal(lang);
+    final currentUser = state.user;
+    if (currentUser != null) {
+      final optimistic = currentUser.copyWith(preferredLang: lang.code);
+      state = state.copyWith(user: optimistic);
+      await _service.updateSavedUser(optimistic);
+    }
+    final token = state.token;
+    if (token != null && token.isNotEmpty) {
+      try {
+        final serverUser = await _service.updatePreferredLanguage(
+          apiUrl: state.apiUrl,
+          token: token,
+          lang: lang,
+        );
+        if (serverUser != null) {
+          state = state.copyWith(user: serverUser);
+        }
+      } catch (_) {
+        // Keep local preference active even if transient network error
+      }
     }
   }
 

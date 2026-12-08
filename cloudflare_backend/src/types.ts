@@ -7,6 +7,8 @@ export interface Env {
 
 export type PlanKind = 'free' | 'pro';
 
+export type LangCode = 'en' | 'ml' | 'ta' | 'hi' | '';
+
 export interface UserRow {
   id: string;
   name: string;
@@ -16,6 +18,7 @@ export interface UserRow {
   email: string;
   password_hash: string;
   pin_hash?: string;
+  preferred_lang?: string;
   plan: PlanKind;
   plan_expires_at: string | null;
   created_at: string;
@@ -28,6 +31,7 @@ export interface PublicUser {
   phone: string;
   upiId: string;
   hasPin: boolean;
+  preferredLang: LangCode;
   email: string;
   plan: PlanKind;
   planExpiresAt: string | null;

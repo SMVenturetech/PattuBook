@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   pin_hash TEXT NOT NULL DEFAULT '',
+  preferred_lang TEXT NOT NULL DEFAULT '',
   plan TEXT NOT NULL DEFAULT 'free' CHECK(plan IN ('free', 'pro')),
   plan_expires_at TEXT,
   created_at TEXT NOT NULL

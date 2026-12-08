@@ -4,10 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pattubook/main.dart';
 import 'package:pattubook/screens/home_screen.dart';
+import 'package:pattubook/screens/language_picker_screen.dart';
 
 void main() {
   testWidgets(
-      'PattuBookApp opens AuthScreen on launch with Password & 4-Digit PIN',
+      'PattuBookApp opens AuthScreen with logo, Password & 4-Digit PIN',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -23,7 +24,7 @@ void main() {
     }
     await tester.pumpAndSettle();
 
-    expect(find.text('PattuBook'), findsOneWidget);
+    expect(find.byType(Image), findsWidgets);
     expect(find.text('Email + Password'), findsOneWidget);
     expect(find.text('Email + 4-Digit PIN'), findsOneWidget);
 
@@ -38,7 +39,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('HomeScreen renders clean empty Customers & Vendors dashboard',
+  testWidgets('LanguagePickerScreen shows 4 languages and updates live',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(home: LanguagePickerScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('മലയാളം'), findsOneWidget);
+    expect(find.text('தமிழ்'), findsOneWidget);
+    expect(find.text('हिन्दी'), findsOneWidget);
+
+    await tester.tap(find.text('മലയാളം'));
+    await tester.pumpAndSettle();
+    expect(find.text('തുടരുക'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'HomeScreen renders clean dashboard and switches language from top-right icon',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -59,12 +87,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('PattuBook'), findsOneWidget);
-    expect(find.text('Login'), findsNothing);
+    expect(find.text('EN'), findsOneWidget);
     expect(find.text('RECEIVABLE (CUSTOMERS)'), findsOneWidget);
     expect(find.text('PAYABLE (VENDORS)'), findsOneWidget);
     expect(find.text('Customers (0)'), findsOneWidget);
     expect(find.text('Vendors (0)'), findsOneWidget);
-    expect(find.text('No matching customers'), findsOneWidget);
+
+    // Switch language via top-right quick switcher to Malayalam
+    await tester.tap(find.text('EN'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('മലയാളം (Malayalam)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('മല'), findsOneWidget);
+    expect(find.text('ഉപഭോക്താക്കൾ (0)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

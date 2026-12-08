@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../l10n/app_strings.dart';
 import '../models/ledger_models.dart';
 import '../state/ledger_providers.dart';
 import '../utils/ledger_utils.dart';
@@ -26,6 +27,8 @@ class _CustomerLedgerScreenState extends ConsumerState<CustomerLedgerScreen> {
   @override
   Widget build(BuildContext context) {
     final ledger = ref.watch(ledgerProvider);
+    final lang = ref.watch(languageProvider);
+    final s = ref.watch(stringsProvider);
     final colors = AppColors.of(context);
     final customer = ledger.customers
         .where((c) => c.id == widget.customerId)
@@ -255,10 +258,11 @@ class _CustomerLedgerScreenState extends ConsumerState<CustomerLedgerScreen> {
                           shop: ledger.shop,
                           customer: customer,
                           pendingPaise: net > 0 ? net : 0,
+                          initialLang: lang,
                         ),
                         icon: const Icon(Icons.chat_rounded, size: 16),
                         label: Text(
-                          vend ? 'Share (₹0)' : 'Remind (₹0)',
+                          vend ? '${s.shareText} (₹0)' : s.remindFree,
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
@@ -615,13 +619,14 @@ class _TimelineRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final isCredit = entry.isCredit;
+    final s = AppStrings.of(ProviderScope.containerOf(context).read(languageProvider));
     final tag = isVendor
         ? (isCredit
-            ? 'Stock Bill'
-            : 'Paid • ${entry.paymentMode.isNotEmpty ? entry.paymentMode : 'Cash'}')
+            ? s.stockBillTag
+            : '${s.paidTag} • ${entry.paymentMode.isNotEmpty ? entry.paymentMode : 'Cash'}')
         : (isCredit
-            ? 'Credit Given'
-            : 'Payment • ${entry.paymentMode.isNotEmpty ? entry.paymentMode : 'Cash'}');
+            ? s.creditGivenTag
+            : '${s.paymentTag} • ${entry.paymentMode.isNotEmpty ? entry.paymentMode : 'Cash'}');
 
     return InkWell(
       onTap: onTap,

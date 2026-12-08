@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/language_picker_screen.dart';
 import 'state/ledger_providers.dart';
 import 'utils/ui_helpers.dart';
 
@@ -66,7 +67,11 @@ class PattuBookApp extends ConsumerWidget {
       ),
       home: (ledger.initializing || cloud.initializing)
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-          : (cloud.isSignedIn ? const HomeScreen() : const AuthScreen()),
+          : (!cloud.isSignedIn
+              ? const AuthScreen()
+              : (cloud.needsLanguageSetup
+                  ? const LanguagePickerScreen()
+                  : const HomeScreen())),
     );
   }
 }

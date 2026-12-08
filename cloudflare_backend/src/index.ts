@@ -84,6 +84,9 @@ async function ensureUserSchema(db: D1Database): Promise<void> {
   if (!cols.has('pin_hash')) {
     alters.push("ALTER TABLE users ADD COLUMN pin_hash TEXT NOT NULL DEFAULT ''");
   }
+  if (!cols.has('preferred_lang')) {
+    alters.push("ALTER TABLE users ADD COLUMN preferred_lang TEXT NOT NULL DEFAULT ''");
+  }
   for (const sql of alters) {
     await db.prepare(sql).run();
   }
@@ -112,6 +115,9 @@ function toPublicUser(u: UserRow): PublicUser {
     phone: u.phone || '',
     upiId: u.upi_id || '',
     hasPin: Boolean(u.pin_hash && u.pin_hash.length > 0),
+    preferredLang: (['en', 'ml', 'ta', 'hi'].includes(u.preferred_lang || '')
+      ? u.preferred_lang
+      : '') as PublicUser['preferredLang'],
     email: u.email,
     plan: activePro ? 'pro' : 'free',
     planExpiresAt: u.plan_expires_at,
@@ -529,6 +535,19 @@ export default {
 
       if (path === '/api/auth/me' && request.method === 'GET') {
         return json({ user: publicUser, limits });
+      }
+
+      if (path === '/api/auth/language' && request.method === 'PUT') {
+        const body = await readBody<{ lang?: string }>(request);
+        const lang = (body?.lang || '').trim().toLowerCase();
+        if (!['en', 'ml', 'ta', 'hi'].includes(lang)) {
+          return errorJson('Supported languages: en, ml, ta, hi.');
+        }
+        await env.DB.prepare('UPDATE users SET preferred_lang = ? WHERE id = ?')
+          .bind(lang, user.id)
+          .run();
+        const updatedUser = toPublicUser({ ...user, preferred_lang: lang });
+        return json({ ok: true, preferredLang: lang, user: updatedUser });
       }
 
       if (path === '/api/auth/account' && request.method === 'DELETE') {

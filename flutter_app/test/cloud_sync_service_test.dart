@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pattubook/l10n/app_strings.dart';
 import 'package:pattubook/models/ledger_models.dart';
 import 'package:pattubook/services/cloud_sync_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -260,6 +261,47 @@ void main() {
       expect(pull.shop?.shopName, 'SM Mart');
       expect(pull.customers.length, 1);
       expect(pull.entries.first.amountPaise, 20000);
+    });
+
+    test('updatePreferredLanguage calls PUT /api/auth/language and saves user',
+        () async {
+      final mockClient = MockClient((req) async {
+        expect(req.method, 'PUT');
+        expect(req.url.path, '/api/auth/language');
+        expect(req.headers['Authorization'], 'Bearer jwt_lang');
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        expect(body['lang'], 'ml');
+        return http.Response(
+          jsonEncode({
+            'ok': true,
+            'preferredLang': 'ml',
+            'user': {
+              'id': 'u1',
+              'name': 'Owner',
+              'shopName': 'Store',
+              'phone': '9845000001',
+              'upiId': '',
+              'hasPin': true,
+              'preferredLang': 'ml',
+              'email': 'owner@store.in',
+              'plan': 'free',
+              'planExpiresAt': null,
+              'createdAt': '2026-12-01T00:00:00Z',
+            },
+          }),
+          200,
+        );
+      });
+
+      final service = CloudSyncService(client: mockClient);
+      final updated = await service.updatePreferredLanguage(
+        apiUrl: 'https://pattubook-api.example.workers.dev',
+        token: 'jwt_lang',
+        lang: AppLang.ml,
+      );
+      expect(updated?.preferredLang, 'ml');
+      final session = await service.loadSession();
+      expect(session.user?.preferredLang, 'ml');
     });
   });
 }

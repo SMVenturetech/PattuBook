@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../l10n/app_strings.dart';
 import '../state/ledger_providers.dart';
 import '../utils/ui_helpers.dart';
 
@@ -296,6 +297,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final cloud = ref.watch(cloudSyncProvider);
+    final lang = ref.watch(languageProvider);
+    final s = ref.watch(stringsProvider);
 
     return Scaffold(
       backgroundColor: colors.bg,
@@ -304,48 +307,101 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 14, 14),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppPalette.emerald600, AppPalette.teal700],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: colors.border),
               ),
-              child: const Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CircleAvatar(
-                    radius: 22,
-                    backgroundColor: Colors.white24,
-                    child: Icon(
-                      Icons.menu_book_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Image.asset(
+                            'assets/images/pattubook_logo.png',
+                            height: 54,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.high,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      PopupMenuButton<AppLang>(
+                        tooltip: s.languageLabel,
+                        onSelected: (next) => ref
+                            .read(cloudSyncProvider.notifier)
+                            .setPreferredLanguage(next),
+                        itemBuilder: (_) => AppLang.values
+                            .map(
+                              (l) => PopupMenuItem<AppLang>(
+                                value: l,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      l == lang
+                                          ? Icons.check_rounded
+                                          : Icons.translate_rounded,
+                                      size: 16,
+                                      color: l == lang
+                                          ? AppPalette.emerald600
+                                          : null,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      l == AppLang.en
+                                          ? l.nativeName
+                                          : '${l.nativeName} (${l.englishName})',
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppPalette.slate100,
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(color: AppPalette.slate200),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.translate_rounded,
+                                color: AppPalette.slate800,
+                                size: 14,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                lang.shortCode,
+                                style: const TextStyle(
+                                  color: AppPalette.slate900,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'PattuBook',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Sign in with Password or 4-Digit PIN to manage your store ledger.',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 8),
+                  Text(
+                    s.authTagline,
+                    style: const TextStyle(
+                      color: AppPalette.slate600,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -364,26 +420,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 children: [
                   SegmentedButton<AuthMode>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: AuthMode.signIn,
                         label: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('Sign In', style: TextStyle(fontSize: 12)),
+                          child: Text(s.signIn,
+                              style: const TextStyle(fontSize: 12)),
                         ),
                       ),
                       ButtonSegment(
                         value: AuthMode.signUp,
                         label: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('Sign Up', style: TextStyle(fontSize: 12)),
+                          child: Text(s.signUp,
+                              style: const TextStyle(fontSize: 12)),
                         ),
                       ),
                       ButtonSegment(
                         value: AuthMode.resetPassword,
                         label: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('Reset', style: TextStyle(fontSize: 12)),
+                          child: Text(s.reset,
+                              style: const TextStyle(fontSize: 12)),
                         ),
                       ),
                     ],
@@ -402,21 +461,23 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   if (_mode == AuthMode.signIn) ...[
                     SegmentedButton<SignInMethod>(
                       showSelectedIcon: false,
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: SignInMethod.password,
                           label: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text('Email + Password',
-                                maxLines: 1, style: TextStyle(fontSize: 11.5)),
+                            child: Text(s.emailPlusPassword,
+                                maxLines: 1,
+                                style: const TextStyle(fontSize: 11.5)),
                           ),
                         ),
                         ButtonSegment(
                           value: SignInMethod.pin,
                           label: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text('Email + 4-Digit PIN',
-                                maxLines: 1, style: TextStyle(fontSize: 11.5)),
+                            child: Text(s.emailPlusPin,
+                                maxLines: 1,
+                                style: const TextStyle(fontSize: 11.5)),
                           ),
                         ),
                       ],
@@ -436,7 +497,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       controller: _nameCtrl,
                       textCapitalization: TextCapitalization.words,
                       decoration: InputDecoration(
-                        labelText: 'Merchant Name *',
+                        labelText: s.merchantNameReq,
                         filled: true,
                         fillColor: colors.inputFill,
                         border: OutlineInputBorder(
@@ -449,7 +510,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       controller: _shopNameCtrl,
                       textCapitalization: TextCapitalization.words,
                       decoration: InputDecoration(
-                        labelText: 'Shop Name *',
+                        labelText: s.shopNameReq,
                         filled: true,
                         fillColor: colors.inputFill,
                         border: OutlineInputBorder(
@@ -462,7 +523,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       controller: _phoneCtrl,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
-                        labelText: 'Phone Number *',
+                        labelText: s.phoneReq,
                         hintText: '10-digit mobile number',
                         filled: true,
                         fillColor: colors.inputFill,
@@ -475,7 +536,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     TextField(
                       controller: _upiCtrl,
                       decoration: InputDecoration(
-                        labelText: 'Merchant UPI ID (Optional)',
+                        labelText: s.upiOptional,
                         hintText: 'e.g. myshop@okaxis',
                         filled: true,
                         fillColor: colors.inputFill,
@@ -490,7 +551,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     controller: _emailCtrl,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
-                      labelText: 'Email Address *',
+                      labelText: s.emailReq,
                       hintText: 'merchant@example.com',
                       filled: true,
                       fillColor: colors.inputFill,
@@ -500,7 +561,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       suffixIcon: (_mode != AuthMode.signIn)
                           ? TextButton(
                               onPressed: cloud.busy ? null : _handleSendOtp,
-                              child: Text(_otpSent ? 'Resend OTP' : 'Send OTP'),
+                              child: Text(_otpSent ? s.resendOtp : s.sendOtp),
                             )
                           : null,
                     ),
@@ -516,8 +577,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         FilteringTextInputFormatter.digitsOnly,
                       ],
                       decoration: InputDecoration(
-                        labelText: '6-Digit Email OTP *',
-                        hintText: 'Enter code from email',
+                        labelText: s.otp6Req,
+                        hintText: '6-digit code',
                         counterText: '',
                         filled: true,
                         fillColor: colors.inputFill,
@@ -537,8 +598,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         labelText: _mode == AuthMode.resetPassword
-                            ? 'New Password (6+ chars) *'
-                            : 'Password (6+ chars) *',
+                            ? s.newPasswordReq
+                            : s.passwordReq,
                         filled: true,
                         fillColor: colors.inputFill,
                         border: OutlineInputBorder(
@@ -571,8 +632,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ],
                       decoration: InputDecoration(
                         labelText: _mode == AuthMode.signUp
-                            ? '4-Digit Quick Login PIN *'
-                            : '4-Digit PIN *',
+                            ? s.pinSignupReq
+                            : s.pinLoginReq,
                         hintText: '4 digits (e.g. 4829)',
                         counterText: '',
                         filled: true,
@@ -587,7 +648,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   Icons.casino_outlined,
                                   size: 16,
                                 ),
-                                label: const Text('Random'),
+                                label: Text(s.random),
                               )
                             : IconButton(
                                 onPressed: () => setState(
@@ -651,18 +712,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     onPressed: cloud.busy ? null : _handleSubmit,
                     child: Text(
                       cloud.busy
-                          ? 'Please wait...'
+                          ? s.pleaseWait
                           : (_mode == AuthMode.signIn
                               ? (_signInMethod == SignInMethod.pin
-                                  ? 'Sign In with 4-Digit PIN'
-                                  : 'Sign In with Password')
+                                  ? s.signInWithPin
+                                  : s.signInWithPassword)
                               : (_mode == AuthMode.signUp
                                   ? (_otpSent
-                                      ? 'Verify OTP & Create Account'
-                                      : 'Send 6-Digit Email OTP')
+                                      ? s.verifyCreateAccount
+                                      : s.sendSignupOtpBtn)
                                   : (_otpSent
-                                      ? 'Update Password'
-                                      : 'Send Reset OTP'))),
+                                      ? s.updatePassword
+                                      : s.sendResetOtp))),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -675,7 +736,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         _localError = null;
                         _infoMessage = null;
                       }),
-                      child: const Text('Forgot Password?'),
+                      child: Text(s.forgotPassword),
                     ),
                   ],
                 ],

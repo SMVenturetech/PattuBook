@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../l10n/app_strings.dart';
 import '../models/ledger_models.dart';
 import '../state/ledger_providers.dart';
 import '../utils/ledger_utils.dart';
@@ -26,6 +27,7 @@ Future<Customer?> showCustomerFormSheet({
   var dueDay = existing?.dueDay ?? 7;
   var saving = false;
   String? error;
+  final s = ref.read(stringsProvider);
 
   return showModalBottomSheet<Customer>(
     context: context,
@@ -323,10 +325,10 @@ Future<Customer?> showCustomerFormSheet({
                         },
                   child: Text(
                     saving
-                        ? 'Saving...'
+                        ? s.savingText
                         : (existing == null
-                            ? (vend ? 'Add Vendor' : 'Add Customer')
-                            : 'Save Changes'),
+                            ? (vend ? s.addVendorTitle : s.addCustomerTitle)
+                            : s.saveChanges),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -386,6 +388,7 @@ Future<bool?> showLedgerEntrySheet({
   bool saving = false;
   ParsedPaperSlip? parsedSlip;
   String? error;
+  final s = ref.read(stringsProvider);
 
   return showModalBottomSheet<bool>(
     context: context,
@@ -1015,14 +1018,14 @@ Future<bool?> showLedgerEntrySheet({
                         },
                   child: Text(
                     saving
-                        ? 'Saving...'
+                        ? s.savingText
                         : (existing != null
-                            ? 'Update Entry'
+                            ? s.updateEntry
                             : (isCredit
-                                ? (vend ? 'Save Stock Bill' : 'Save Credit')
+                                ? (vend ? s.saveStockBill : s.saveCredit)
                                 : (vend
-                                    ? 'Save Vendor Payment'
-                                    : 'Save Payment'))),
+                                    ? s.saveVendorPayment
+                                    : s.savePayment))),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1058,9 +1061,9 @@ Future<bool?> showLedgerEntrySheet({
                               }
                             }
                           },
-                    child: const Text(
-                      'Delete Entry',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    child: Text(
+                      s.deleteEntry,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
@@ -1078,12 +1081,16 @@ Future<void> showWhatsAppReminderSheet({
   required ShopProfile shop,
   required Customer customer,
   required int pendingPaise,
+  AppLang initialLang = AppLang.en,
 }) async {
+  var useLocal = initialLang != AppLang.en;
+  final s = AppStrings.of(initialLang);
   final msgCtrl = TextEditingController(
     text: buildReminderMessage(
       shop: shop,
       customer: customer,
       pendingPaise: pendingPaise < 0 ? 0 : pendingPaise,
+      lang: initialLang,
     ),
   );
 
@@ -1092,97 +1099,136 @@ Future<void> showWhatsAppReminderSheet({
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) {
-      final colors = AppColors.of(ctx);
-      final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-      return Container(
-        padding: EdgeInsets.fromLTRB(20, 16, 20, bottomInset + 24),
-        decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+      return StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final colors = AppColors.of(ctx);
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return Container(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, bottomInset + 24),
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${s.whatsappReminderTitle} (₹0)',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  if (initialLang != AppLang.en) ...[
+                    const SizedBox(height: 6),
+                    SegmentedButton<bool>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                          value: true,
+                          label: Text(
+                            initialLang.nativeName,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: false,
+                          label: Text(
+                            s.englishOption,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      ],
+                      selected: {useLocal},
+                      onSelectionChanged: (sel) {
+                        if (sel.isEmpty) return;
+                        setSheetState(() {
+                          useLocal = sel.first;
+                          msgCtrl.text = buildReminderMessage(
+                            shop: shop,
+                            customer: customer,
+                            pendingPaise: pendingPaise < 0 ? 0 : pendingPaise,
+                            lang: useLocal ? initialLang : AppLang.en,
+                          );
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: colors.emeraldBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: colors.emeraldBorder),
+                    ),
                     child: Text(
-                      'Send Bill / Reminder (₹0)',
+                      'Zero coin charges. Send via WhatsApp or share via SMS if customer isn\'t on WhatsApp.',
                       style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: colors.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: colors.emeraldText,
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: colors.emeraldBg,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: colors.emeraldBorder),
-                ),
-                child: Text(
-                  'Zero coin charges. Send via WhatsApp or share via SMS if customer isn\'t on WhatsApp.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: colors.emeraldText,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: msgCtrl,
-                maxLines: 7,
-                decoration: InputDecoration(
-                  labelText: 'Message Preview',
-                  filled: true,
-                  fillColor: colors.inputFill,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppPalette.emerald600,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: () async {
-                  final url = Uri.parse(
-                    buildWhatsAppUrl(
-                      phone: customer.phone,
-                      message: msgCtrl.text,
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: msgCtrl,
+                    maxLines: 7,
+                    decoration: InputDecoration(
+                      labelText: 'Message Preview',
+                      filled: true,
+                      fillColor: colors.inputFill,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                  );
-                  final launched = await launchUrl(
-                    url,
-                    mode: LaunchMode.externalApplication,
-                  );
-                  if (!launched && ctx.mounted) {
-                    await Share.share(msgCtrl.text);
-                  }
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-                icon: const Icon(Icons.chat_rounded, size: 18),
-                label: Text(
-                  customer.phone.trim().isNotEmpty
-                      ? 'Send on WhatsApp (${customer.phone.trim()})'
-                      : 'Send on WhatsApp',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppPalette.emerald600,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: () async {
+                      final url = Uri.parse(
+                        buildWhatsAppUrl(
+                          phone: customer.phone,
+                          message: msgCtrl.text,
+                        ),
+                      );
+                      final launched = await launchUrl(
+                        url,
+                        mode: LaunchMode.externalApplication,
+                      );
+                      if (!launched && ctx.mounted) {
+                        await Share.share(msgCtrl.text);
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                    icon: const Icon(Icons.chat_rounded, size: 18),
+                    label: Text(
+                      customer.phone.trim().isNotEmpty
+                          ? '${s.sendOnWhatsapp} (${customer.phone.trim()})'
+                          : s.sendOnWhatsapp,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
               const SizedBox(height: 8),
@@ -1230,6 +1276,9 @@ Future<void> showWhatsAppReminderSheet({
           ),
         ),
       );
+        },
+      );
     },
   );
+  msgCtrl.dispose();
 }

@@ -3,16 +3,19 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../l10n/app_strings.dart';
 import '../models/ledger_models.dart';
+import '../state/ledger_providers.dart';
 import '../utils/ledger_utils.dart';
 import '../utils/ui_helpers.dart';
 
-class MonthlyInvoiceView extends StatefulWidget {
+class MonthlyInvoiceView extends ConsumerStatefulWidget {
   final ShopProfile shop;
   final List<Customer> customers;
   final List<LedgerEntry> entries;
@@ -27,16 +30,17 @@ class MonthlyInvoiceView extends StatefulWidget {
   });
 
   @override
-  State<MonthlyInvoiceView> createState() => _MonthlyInvoiceViewState();
+  ConsumerState<MonthlyInvoiceView> createState() => _MonthlyInvoiceViewState();
 }
 
-class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
+class _MonthlyInvoiceViewState extends ConsumerState<MonthlyInvoiceView> {
   late String _selectedCustomerId;
   late String _selectedMonthKey;
   StatementMode _mode = StatementMode.calendarMonth;
   DateTime _cutoffDate = DateTime.now();
   final GlobalKey _invoiceCardKey = GlobalKey();
   bool _exportingImage = false;
+  bool _useLocalLang = true;
 
   @override
   void initState() {
@@ -128,6 +132,10 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
       monthKey: _selectedMonthKey,
       cutoffDate: _cutoffDate,
     );
+    final appLang = ref.watch(languageProvider);
+    final s = AppStrings.of(appLang);
+    final shareLang =
+        (appLang != AppLang.en && _useLocalLang) ? appLang : AppLang.en;
     final duePaise = invoice.closingPaise > 0 ? invoice.closingPaise : 0;
     final upiUri = buildUpiUri(
       upiId: widget.shop.upiId,
@@ -135,13 +143,17 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
       amountPaise: duePaise,
       note: '${invoice.periodLabel} Bill',
     );
-    final shareText = buildInvoiceShareText(shop: widget.shop, invoice: invoice);
+    final shareText = buildInvoiceShareText(
+      shop: widget.shop,
+      invoice: invoice,
+      lang: shareLang,
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 108),
       children: [
         Text(
-          'Invoice & Pay QR',
+          s.invoiceAndQrTitle,
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
@@ -150,7 +162,7 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
         ),
         const SizedBox(height: 2),
         Text(
-          'Calendar month, due cycle, or all unpaid (FIFO)',
+          s.invoiceSub,
           style: TextStyle(fontSize: 12, color: colors.textMuted),
         ),
         const SizedBox(height: 14),
@@ -166,18 +178,30 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
             children: [
               SegmentedButton<StatementMode>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: StatementMode.calendarMonth,
-                    label: Text('Month', style: TextStyle(fontSize: 11)),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(s.modeMonth,
+                          style: const TextStyle(fontSize: 11)),
+                    ),
                   ),
                   ButtonSegment(
                     value: StatementMode.dueCycle,
-                    label: Text('Due Cycle', style: TextStyle(fontSize: 11)),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(s.modeDueCycle,
+                          style: const TextStyle(fontSize: 11)),
+                    ),
                   ),
                   ButtonSegment(
                     value: StatementMode.fifoUnpaid,
-                    label: Text('Unpaid (FIFO)', style: TextStyle(fontSize: 11)),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(s.modeFifoUnpaid,
+                          style: const TextStyle(fontSize: 11)),
+                    ),
                   ),
                 ],
                 selected: {_mode},
@@ -291,6 +315,40 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
                   ],
                 ],
               ),
+              if (appLang != AppLang.en) ...[
+                const SizedBox(height: 10),
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: true,
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${s.messageLangLabel}: ${appLang.nativeName}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          s.englishOption,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                    ),
+                  ],
+                  selected: {_useLocalLang},
+                  onSelectionChanged: (sel) {
+                    if (sel.isNotEmpty) {
+                      setState(() => _useLocalLang = sel.first);
+                    }
+                  },
+                ),
+              ],
               if (_mode == StatementMode.dueCycle &&
                   customer.dueType == DueScheduleType.monthlyDay) ...[
                 const SizedBox(height: 8),
@@ -637,9 +695,9 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
                   }
                 },
                 icon: const Icon(Icons.chat_rounded, size: 17),
-                label: const Text(
-                  'WhatsApp',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                label: Text(
+                  s.whatsappBtn,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -658,7 +716,7 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
                         customer, shareText, invoice.periodLabel),
                 icon: const Icon(Icons.ios_share_rounded, size: 17),
                 label: Text(
-                  _exportingImage ? 'Exporting...' : 'Share Image',
+                  _exportingImage ? s.pleaseWait : s.shareImageBtn,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -675,7 +733,7 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
                   if (mounted) showAppToast(context, 'Statement copied!');
                 },
                 icon: const Icon(Icons.copy_rounded, size: 16),
-                label: const Text('Copy Text'),
+                label: Text(s.copyTextBtn),
               ),
             ),
             if (!vend && upiUri.isNotEmpty && duePaise > 0)
@@ -692,7 +750,7 @@ class _MonthlyInvoiceViewState extends State<MonthlyInvoiceView> {
                     }
                   },
                   icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                  label: const Text('Open UPI App'),
+                  label: Text(s.openUpiAppBtn),
                 ),
               ),
           ],

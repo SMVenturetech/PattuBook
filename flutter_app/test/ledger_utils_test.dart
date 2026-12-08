@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pattubook/l10n/app_strings.dart';
 import 'package:pattubook/models/ledger_models.dart';
 import 'package:pattubook/utils/ledger_utils.dart';
 
@@ -179,6 +180,30 @@ void main() {
       );
       expect(uri,
           'upi://pay?pa=lakshmistore%40okaxis&pn=Sri%20Lakshmi%20Store&am=500.00&cu=INR');
+
+      final mlMsg = buildReminderMessage(
+        shop: const ShopProfile(
+          shopName: 'Store One',
+          phone: '9845012345',
+          upiId: 'store@okaxis',
+        ),
+        customer: c1,
+        pendingPaise: 50000,
+        lang: AppLang.ml,
+      );
+      expect(mlMsg.contains('നമസ്കാരം Ramesh Kumar'), isTrue);
+      expect(mlMsg.contains('₹500'), isTrue);
+
+      final mlInvoice = buildInvoiceShareText(
+        shop: const ShopProfile(
+          shopName: 'Store One',
+          phone: '9845012345',
+          upiId: 'store@okaxis',
+        ),
+        invoice: fifoStmt,
+        lang: AppLang.ml,
+      );
+      expect(mlInvoice.contains('ആകെ ബാക്കി'), isTrue);
     });
   });
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/app_strings.dart';
 import '../models/ledger_models.dart';
 
 /// Default Cloudflare Worker URL (matches SMVenture Workers subdomain;
@@ -58,6 +59,7 @@ class CloudUser {
   final String phone;
   final String upiId;
   final bool hasPin;
+  final String preferredLang; // '', 'en', 'ml', 'ta', 'hi'
   final String email;
   final String plan; // 'free' | 'pro'
   final String? planExpiresAt;
@@ -70,6 +72,7 @@ class CloudUser {
     this.phone = '',
     this.upiId = '',
     this.hasPin = false,
+    this.preferredLang = '',
     required this.email,
     this.plan = 'free',
     this.planExpiresAt,
@@ -77,6 +80,26 @@ class CloudUser {
   });
 
   bool get isPro => plan == 'pro';
+
+  CloudUser copyWith({
+    String? preferredLang,
+    String? plan,
+    String? planExpiresAt,
+  }) {
+    return CloudUser(
+      id: id,
+      name: name,
+      shopName: shopName,
+      phone: phone,
+      upiId: upiId,
+      hasPin: hasPin,
+      preferredLang: preferredLang ?? this.preferredLang,
+      email: email,
+      plan: plan ?? this.plan,
+      planExpiresAt: planExpiresAt ?? this.planExpiresAt,
+      createdAt: createdAt,
+    );
+  }
 
   factory CloudUser.fromJson(Map<String, dynamic> json) {
     return CloudUser(
@@ -86,6 +109,7 @@ class CloudUser {
       phone: (json['phone'] ?? '').toString(),
       upiId: (json['upiId'] ?? '').toString(),
       hasPin: json['hasPin'] == true,
+      preferredLang: (json['preferredLang'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
       plan: (json['plan'] ?? 'free').toString(),
       planExpiresAt: json['planExpiresAt']?.toString(),
@@ -100,6 +124,7 @@ class CloudUser {
         'phone': phone,
         'upiId': upiId,
         'hasPin': hasPin,
+        'preferredLang': preferredLang,
         'email': email,
         'plan': plan,
         'planExpiresAt': planExpiresAt,
@@ -364,6 +389,11 @@ class CloudSyncService {
               .post(uri, headers: headers, body: encoded)
               .timeout(const Duration(seconds: 18));
           break;
+        case 'PUT':
+          res = await _client
+              .put(uri, headers: headers, body: encoded)
+              .timeout(const Duration(seconds: 18));
+          break;
         case 'DELETE':
           res = await _client
               .delete(uri, headers: headers, body: encoded)
@@ -538,6 +568,27 @@ class CloudSyncService {
       token: token,
     );
     return CloudPlanStatus.fromJson(res);
+  }
+
+  Future<CloudUser?> updatePreferredLanguage({
+    required String apiUrl,
+    required String token,
+    required AppLang lang,
+  }) async {
+    final res = await _requestJson(
+      apiUrl: apiUrl,
+      method: 'PUT',
+      path: '/api/auth/language',
+      token: token,
+      body: {'lang': lang.code},
+    );
+    final rawUser = res['user'];
+    if (rawUser is Map<String, dynamic>) {
+      final updated = CloudUser.fromJson(rawUser);
+      await updateSavedUser(updated);
+      return updated;
+    }
+    return null;
   }
 
   Future<void> deleteAccount({

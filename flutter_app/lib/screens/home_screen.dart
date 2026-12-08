@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import '../l10n/app_strings.dart';
 import '../models/ledger_models.dart';
 import '../state/ledger_providers.dart';
 import '../utils/ledger_utils.dart';
@@ -53,7 +54,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  void _openDueNotificationsSheet(LedgerState ledger) {
+  void _openDueNotificationsSheet(LedgerState ledger, AppStrings s, AppLang lang) {
     final alerts = getDueNotifications(ledger.customers, ledger.entries);
     showModalBottomSheet<void>(
       context: context,
@@ -82,7 +83,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Due & Salary-Day Alerts (${alerts.length})',
+                      s.dueAlertsTitle(alerts.length),
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
@@ -111,7 +112,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           size: 28, color: AppPalette.emerald600),
                       const SizedBox(height: 6),
                       Text(
-                        'All due schedules are on track',
+                        s.allDueOnTrack,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
@@ -218,7 +219,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         ),
                                       );
                                     },
-                                    child: const Text('Open Ledger'),
+                                    child: Text(s.openLedger),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -234,10 +235,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         shop: ledger.shop,
                                         customer: item.party,
                                         pendingPaise: item.summary.netPaise,
+                                        initialLang: lang,
                                       );
                                     },
                                     child: Text(
-                                      vend ? 'Share' : 'Remind (₹0)',
+                                      vend ? s.shareText : s.remindFree,
                                     ),
                                   ),
                                 ),
@@ -259,6 +261,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final ledger = ref.watch(ledgerProvider);
+    final lang = ref.watch(languageProvider);
+    final s = ref.watch(stringsProvider);
     final colors = AppColors.of(context);
     _syncShopControllers(ledger.shop);
 
@@ -269,19 +273,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: IndexedStack(
           index: _tabIndex,
           children: [
-            _buildHomeTab(ledger, colors),
+            _buildHomeTab(ledger, colors, s, lang),
             MonthlyInvoiceView(
               shop: ledger.shop,
               customers: ledger.customers,
               entries: ledger.entries,
             ),
-            _buildActivityTab(ledger, colors),
-            _buildSettingsTab(ledger, colors),
+            _buildActivityTab(ledger, colors, s),
+            _buildSettingsTab(ledger, colors, s, lang),
           ],
         ),
       ),
       bottomNavigationBar: _BottomNavBar(
         activeIndex: _tabIndex,
+        s: s,
         onSelect: (idx) => setState(() => _tabIndex = idx),
         onAddTap: () => showLedgerEntrySheet(
           context: context,
@@ -486,7 +491,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildHeader(LedgerState ledger, AppColors colors) {
+  Widget _buildHeader(
+    LedgerState ledger,
+    AppColors colors,
+    AppStrings s,
+    AppLang lang,
+  ) {
     final dueCount = getDueNotifications(ledger.customers, ledger.entries).length;
     return Row(
       children: [
@@ -494,18 +504,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppPalette.emerald600, AppPalette.teal500],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(13),
-          ),
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.menu_book_rounded,
             color: Colors.white,
-            size: 21,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: colors.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          padding: const EdgeInsets.all(2),
+          child: Image.asset(
+            'assets/icon/app_icon.png',
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
           ),
         ),
         const SizedBox(width: 10),
@@ -517,7 +525,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'PattuBook',
+                  s.appName,
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: 17,
@@ -541,8 +549,66 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         const SizedBox(width: 8),
+        PopupMenuButton<AppLang>(
+          tooltip: s.languageLabel,
+          onSelected: (next) =>
+              ref.read(cloudSyncProvider.notifier).setPreferredLanguage(next),
+          itemBuilder: (_) => AppLang.values
+              .map(
+                (l) => PopupMenuItem<AppLang>(
+                  value: l,
+                  child: Row(
+                    children: [
+                      Icon(
+                        l == lang
+                            ? Icons.check_rounded
+                            : Icons.translate_rounded,
+                        size: 16,
+                        color: l == lang ? AppPalette.emerald600 : null,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        l == AppLang.en
+                            ? l.nativeName
+                            : '${l.nativeName} (${l.englishName})',
+                      ),
+                    ],
+                  ),
+                ),
+              )
+              .toList(),
+          child: Container(
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.translate_rounded,
+                  size: 15,
+                  color: colors.emeraldText,
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  lang.shortCode,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 7),
         InkWell(
-          onTap: () => _openDueNotificationsSheet(ledger),
+          onTap: () => _openDueNotificationsSheet(ledger, s, lang),
           borderRadius: BorderRadius.circular(13),
           child: Stack(
             clipBehavior: Clip.none,
@@ -615,7 +681,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildHomeTab(LedgerState ledger, AppColors colors) {
+  Widget _buildHomeTab(
+    LedgerState ledger,
+    AppColors colors,
+    AppStrings s,
+    AppLang lang,
+  ) {
     final totals = computeShopTotals(
       ledger.customers,
       ledger.entries,
@@ -632,15 +703,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ? weekCompactLabel()
         : (_homePeriod == PeriodKind.monthly
             ? monthCompactLabel()
-            : 'All Time');
+            : s.allTime);
 
     final activePeriodTotals =
         isVendTab ? totals.vendorPeriodTotals : totals.customerPeriodTotals;
-    final box1Label = isVendTab ? 'STOCK BILLS' : 'CREDIT GIVEN';
-    final box2Label = isVendTab ? 'PAID VENDOR' : 'COLLECTED';
+    final box1Label = isVendTab ? s.stockBillsCaps : s.creditGivenCaps;
+    final box2Label = isVendTab ? s.paidVendorCaps : s.collectedCaps;
     final netChange = activePeriodTotals.netPaise;
     final changeDir =
-        netChange > 0 ? '↑ Added' : (netChange < 0 ? '↓ Cleared' : 'No change');
+        netChange > 0 ? s.dirAdded : (netChange < 0 ? s.dirCleared : s.dirNoChange);
 
     final q = _searchQuery.trim().toLowerCase();
     final summaries = activeList
@@ -664,7 +735,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 108),
       children: [
-        _buildHeader(ledger, colors),
+        _buildHeader(ledger, colors, s, lang),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(16),
@@ -687,7 +758,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'RECEIVABLE (CUSTOMERS)',
+                            s.receivableCustomers,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -732,7 +803,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           if (_homePeriod != PeriodKind.allTime) ...[
                             const SizedBox(height: 4),
                             Text(
-                              'All-Time: ${formatPaise(totals.allTimeReceivablePaise)}',
+                              '${s.allTimePrefix}: ${formatPaise(totals.allTimeReceivablePaise)}',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
@@ -758,7 +829,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'PAYABLE (VENDORS)',
+                            s.payableVendors,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -802,7 +873,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           if (_homePeriod != PeriodKind.allTime) ...[
                             const SizedBox(height: 4),
                             Text(
-                              'All-Time: ${formatPaise(totals.allTimePayablePaise)}',
+                              '${s.allTimePrefix}: ${formatPaise(totals.allTimePayablePaise)}',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
@@ -825,9 +896,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     label: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('Weekly',
-                            style: TextStyle(
-                                fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(s.weekly,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                  fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        ),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
@@ -844,9 +919,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     label: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('Monthly',
-                            style: TextStyle(
-                                fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(s.monthly,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                  fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        ),
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
@@ -863,9 +942,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     label: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('All Time',
-                            style: TextStyle(
-                                fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(s.allTime,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                  fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        ),
                         Text(
                           'Matrix',
                           style: TextStyle(fontSize: 9, color: colors.textMuted),
@@ -906,7 +989,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _PeriodStatBox(
-                      label: 'BALANCE CHANGE',
+                      label: s.balanceChangeCaps,
                       subLabel: changeDir,
                       value: formatPaise(netChange, signed: true),
                       bg: colors.cardAlt,
@@ -944,9 +1027,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     );
                   },
                   icon: const Icon(Icons.grid_on_rounded, size: 17),
-                  label: const Text(
-                    'Open Historical Matrix →',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  label: Text(
+                    s.openHistoricalMatrix,
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 )
               else
@@ -965,7 +1049,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     },
                     icon: const Icon(Icons.grid_on_rounded, size: 15),
                     label: Text(
-                      'Historical Matrix (${_homePeriod == PeriodKind.weekly ? 'Weekly' : 'Monthly'}) →',
+                      '${s.historicalMatrix} (${_homePeriod == PeriodKind.weekly ? s.weekly : s.monthly}) →',
                       style: const TextStyle(
                           fontSize: 11.5, fontWeight: FontWeight.w700),
                     ),
@@ -980,16 +1064,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           segments: [
             ButtonSegment(
               value: PartyType.customer,
-              label: Text(
-                'Customers (${customersOnly.length})',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  s.customersCount(customersOnly.length),
+                  maxLines: 1,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
             ButtonSegment(
               value: PartyType.vendor,
-              label: Text(
-                'Vendors (${vendorsOnly.length})',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  s.vendorsCount(vendorsOnly.length),
+                  maxLines: 1,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ],
@@ -1007,7 +1101,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Row(
                   children: [
                     _FilterChipBtn(
-                      label: 'All',
+                      label: s.filterAll,
                       active: activeFilter == 'all',
                       activeColor: isVendTab
                           ? AppPalette.indigo600
@@ -1022,7 +1116,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     const SizedBox(width: 6),
                     _FilterChipBtn(
-                      label: isVendTab ? 'To Pay' : 'Due',
+                      label: isVendTab ? s.filterToPay : s.filterDue,
                       active: activeFilter == 'due',
                       activeColor: isVendTab
                           ? AppPalette.indigo600
@@ -1037,7 +1131,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     const SizedBox(width: 6),
                     _FilterChipBtn(
-                      label: 'Settled',
+                      label: s.filterSettled,
                       active: activeFilter == 'settled',
                       activeColor: isVendTab
                           ? AppPalette.indigo600
@@ -1081,7 +1175,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               icon: const Icon(Icons.person_add_alt_1_rounded, size: 15),
               label: Text(
-                isVendTab ? '+ Vendor' : '+ Customer',
+                isVendTab ? s.addVendorShort : s.addCustomerShort,
                 style:
                     const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
@@ -1092,8 +1186,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         TextField(
           onChanged: (v) => setState(() => _searchQuery = v),
           decoration: InputDecoration(
-            hintText:
-                'Search ${isVendTab ? 'vendor' : 'customer'} name or phone...',
+            hintText: s.searchHint(isVendTab),
             prefixIcon: const Icon(Icons.search_rounded, size: 20),
             filled: true,
             fillColor: colors.card,
@@ -1121,7 +1214,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Column(
                     children: [
                       Text(
-                        'No matching ${isVendTab ? 'vendors' : 'customers'}',
+                        s.noMatchingParties(isVendTab),
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: colors.textPrimary,
@@ -1129,7 +1222,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Tap + ${isVendTab ? 'Vendor' : 'Customer'} to add one.',
+                        s.tapToAdd(isVendTab),
                         style: TextStyle(fontSize: 12, color: colors.textMuted),
                       ),
                     ],
@@ -1141,6 +1234,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       if (i > 0) Divider(height: 1, color: colors.divider),
                       _PartyRow(
                         summary: summaries[i],
+                        s: s,
                         due: computeDueStatus(
                           summaries[i].customer,
                           summaries[i],
@@ -1164,7 +1258,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildActivityTab(LedgerState ledger, AppColors colors) {
+  Widget _buildActivityTab(LedgerState ledger, AppColors colors, AppStrings s) {
     final custMap = {for (final c in ledger.customers) c.id: c};
     final filtered = ledger.entries.where((e) {
       if (_activityPeriod == 'weekly' &&
@@ -1199,7 +1293,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 108),
       children: [
         Text(
-          'Shop Activity',
+          s.shopActivity,
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
@@ -1218,9 +1312,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 value: 'monthly',
                 label: Text(monthCompactLabel(),
                     style: const TextStyle(fontSize: 11))),
-            const ButtonSegment(
+            ButtonSegment(
                 value: 'all',
-                label: Text('All Time', style: TextStyle(fontSize: 11))),
+                label: Text(s.allTime, style: const TextStyle(fontSize: 11))),
           ],
           selected: {_activityPeriod},
           onSelectionChanged: (sel) {
@@ -1230,26 +1324,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         const SizedBox(height: 10),
         SegmentedButton<String>(
           showSelectedIcon: false,
-          segments: const [
+          segments: [
             ButtonSegment(
               value: 'all',
               label: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('All Parties', style: TextStyle(fontSize: 11.5)),
+                child: Text(s.allParties, style: const TextStyle(fontSize: 11.5)),
               ),
             ),
             ButtonSegment(
               value: 'customer',
               label: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('Customers', style: TextStyle(fontSize: 11.5)),
+                child:
+                    Text(s.customersOnly, style: const TextStyle(fontSize: 11.5)),
               ),
             ),
             ButtonSegment(
               value: 'vendor',
               label: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('Vendors', style: TextStyle(fontSize: 11.5)),
+                child: Text(s.vendorsOnly, style: const TextStyle(fontSize: 11.5)),
               ),
             ),
           ],
@@ -1263,7 +1358,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             Expanded(
               child: _PeriodStatBox(
-                label: 'CREDIT / BILLS',
+                label: s.creditBillsCaps,
                 value: formatPaise(creditSum),
                 bg: colors.amberBg,
                 border: colors.amberBorder,
@@ -1273,7 +1368,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _PeriodStatBox(
-                label: 'PAYMENTS',
+                label: s.paymentsCaps,
                 value: formatPaise(paidSum),
                 bg: colors.emeraldBg,
                 border: colors.emeraldBorder,
@@ -1293,7 +1388,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ? Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    'No matching entries in this period.',
+                    s.noMatchingEntries,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: colors.textMuted),
                   ),
@@ -1354,7 +1449,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildSettingsTab(LedgerState ledger, AppColors colors) {
+  Widget _buildSettingsTab(
+    LedgerState ledger,
+    AppColors colors,
+    AppStrings s,
+    AppLang lang,
+  ) {
     final themeMode = ref.watch(themeModeProvider);
     final cloud = ref.watch(cloudSyncProvider);
     final staticUpiUri = buildUpiUri(
@@ -1366,7 +1466,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 108),
       children: [
         Text(
-          'Shop & UPI Settings',
+          s.shopUpiSettings,
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
@@ -1385,7 +1485,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Merchant Profile',
+                s.merchantProfile,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -1397,7 +1497,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 controller: _shopNameCtrl,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
-                  labelText: 'Shop / Business Name',
+                  labelText: s.shopBusinessName,
                   filled: true,
                   fillColor: colors.inputFill,
                   border: OutlineInputBorder(
@@ -1410,7 +1510,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 controller: _shopPhoneCtrl,
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
-                  labelText: 'Shop Phone Number',
+                  labelText: s.shopPhoneNumber,
                   filled: true,
                   fillColor: colors.inputFill,
                   border: OutlineInputBorder(
@@ -1422,7 +1522,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               TextField(
                 controller: _shopUpiCtrl,
                 decoration: InputDecoration(
-                  labelText: 'Merchant UPI ID (VPA)',
+                  labelText: s.merchantUpiVpa,
                   hintText: 'e.g. shopname@okaxis',
                   filled: true,
                   fillColor: colors.inputFill,
@@ -1463,9 +1563,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     }
                   }
                 },
-                child: const Text(
-                  'Save Shop Settings',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                child: Text(
+                  s.saveShopSettings,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -1483,7 +1583,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(
               children: [
                 Text(
-                  'Static Shop Payment QR',
+                  s.staticShopQr,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -1523,7 +1623,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     if (mounted) showAppToast(context, 'Copied UPI ID!');
                   },
                   icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text('Copy UPI ID'),
+                  label: Text(s.copyUpiId),
                 ),
               ],
             ),
@@ -1541,7 +1641,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Appearance',
+                s.languageLabel,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: AppLang.values.map((l) {
+                  final active = l == lang;
+                  return ChoiceChip(
+                    label: Text(
+                      l == AppLang.en
+                          ? l.nativeName
+                          : '${l.nativeName} (${l.englishName})',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: active ? Colors.white : colors.textPrimary,
+                      ),
+                    ),
+                    selected: active,
+                    selectedColor: AppPalette.emerald600,
+                    backgroundColor: colors.cardAlt,
+                    side: BorderSide(
+                      color: active ? AppPalette.emerald600 : colors.border,
+                    ),
+                    onSelected: (_) => ref
+                        .read(cloudSyncProvider.notifier)
+                        .setPreferredLanguage(l),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: colors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                s.appearance,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -1551,10 +1702,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: 10),
               SegmentedButton<ThemeMode>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: ThemeMode.system, label: Text('System')),
-                  ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                  ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                segments: [
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(s.themeSystem),
+                    ),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(s.themeLight),
+                    ),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(s.themeDark),
+                    ),
+                  ),
                 ],
                 selected: {themeMode},
                 onSelectionChanged: (sel) {
@@ -1578,7 +1747,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Export Data',
+                s.exportDataTitle,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -1612,7 +1781,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             subject: 'PattuBook Ledger Export JSON');
                       },
                       icon: const Icon(Icons.download_rounded, size: 17),
-                      label: const Text('Export Data'),
+                      label: Text(s.exportDataBtn),
                     ),
                   ),
                   if (cloud.isSignedIn) ...[
@@ -1625,7 +1794,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onPressed: () => _openCloudAccountSheet(colors),
                         icon: const Icon(Icons.manage_accounts_rounded,
                             size: 17),
-                        label: const Text('Account'),
+                        label: Text(s.accountBtn),
                       ),
                     ),
                   ],
@@ -1765,11 +1934,13 @@ class _FilterChipBtn extends StatelessWidget {
 
 class _PartyRow extends StatelessWidget {
   final CustomerSummary summary;
+  final AppStrings s;
   final DueStatus? due;
   final VoidCallback onTap;
 
   const _PartyRow({
     required this.summary,
+    required this.s,
     this.due,
     required this.onTap,
   });
@@ -1781,10 +1952,10 @@ class _PartyRow extends StatelessWidget {
     final net = summary.netPaise;
     final last = summary.lastEntry;
     final subtitle = last != null
-        ? '${vend ? (last.isCredit ? 'Bill' : 'Paid') : (last.isCredit ? 'Credit' : 'Paid')} • ${formatShortDate(last.createdAt)}'
+        ? '${vend ? (last.isCredit ? s.billTag : s.paidTag) : (last.isCredit ? s.creditTag : s.paidTag)} • ${formatShortDate(last.createdAt)}'
         : (summary.customer.phone.isNotEmpty
             ? summary.customer.phone
-            : 'No entries yet');
+            : s.noEntriesYet);
 
     late Color badgeBg;
     late Color badgeBorder;
@@ -1797,19 +1968,19 @@ class _PartyRow extends StatelessWidget {
         badgeBg = colors.amberBg;
         badgeBorder = colors.amberBorder;
         badgeFg = colors.amberText;
-        badgeLabel = 'To Pay';
+        badgeLabel = s.badgeToPay;
         amtColor = AppPalette.amber600;
       } else if (net < 0) {
         badgeBg = colors.emeraldBg;
         badgeBorder = colors.emeraldBorder;
         badgeFg = colors.emeraldText;
-        badgeLabel = 'Advance Paid';
+        badgeLabel = s.badgeAdvancePaid;
         amtColor = AppPalette.emerald600;
       } else {
         badgeBg = colors.cardAlt;
         badgeBorder = colors.border;
         badgeFg = colors.textMuted;
-        badgeLabel = 'Settled';
+        badgeLabel = s.badgeSettled;
         amtColor = colors.textMuted;
       }
     } else {
@@ -1817,19 +1988,19 @@ class _PartyRow extends StatelessWidget {
         badgeBg = colors.emeraldBg;
         badgeBorder = colors.emeraldBorder;
         badgeFg = colors.emeraldText;
-        badgeLabel = 'To Receive';
+        badgeLabel = s.badgeToReceive;
         amtColor = AppPalette.emerald600;
       } else if (net < 0) {
         badgeBg = colors.amberBg;
         badgeBorder = colors.amberBorder;
         badgeFg = colors.amberText;
-        badgeLabel = 'Advance';
+        badgeLabel = s.badgeAdvance;
         amtColor = AppPalette.amber600;
       } else {
         badgeBg = colors.cardAlt;
         badgeBorder = colors.border;
         badgeFg = colors.textMuted;
-        badgeLabel = 'Settled';
+        badgeLabel = s.badgeSettled;
         amtColor = colors.textMuted;
       }
     }
@@ -1927,11 +2098,13 @@ class _PartyRow extends StatelessWidget {
 
 class _BottomNavBar extends StatelessWidget {
   final int activeIndex;
+  final AppStrings s;
   final ValueChanged<int> onSelect;
   final VoidCallback onAddTap;
 
   const _BottomNavBar({
     required this.activeIndex,
+    required this.s,
     required this.onSelect,
     required this.onAddTap,
   });
@@ -1953,7 +2126,7 @@ class _BottomNavBar extends StatelessWidget {
               Expanded(
                 child: _NavItem(
                   icon: Icons.menu_book_rounded,
-                  label: 'Ledger',
+                  label: s.tabLedger,
                   active: activeIndex == 0,
                   onTap: () => onSelect(0),
                 ),
@@ -1961,7 +2134,7 @@ class _BottomNavBar extends StatelessWidget {
               Expanded(
                 child: _NavItem(
                   icon: Icons.receipt_long_rounded,
-                  label: 'Invoices',
+                  label: s.tabInvoices,
                   active: activeIndex == 1,
                   onTap: () => onSelect(1),
                 ),
@@ -2004,7 +2177,7 @@ class _BottomNavBar extends StatelessWidget {
               Expanded(
                 child: _NavItem(
                   icon: Icons.show_chart_rounded,
-                  label: 'Activity',
+                  label: s.tabActivity,
                   active: activeIndex == 2,
                   onTap: () => onSelect(2),
                 ),
@@ -2012,7 +2185,7 @@ class _BottomNavBar extends StatelessWidget {
               Expanded(
                 child: _NavItem(
                   icon: Icons.settings_rounded,
-                  label: 'Settings',
+                  label: s.tabSettings,
                   active: activeIndex == 3,
                   onTap: () => onSelect(3),
                 ),

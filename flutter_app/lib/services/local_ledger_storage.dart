@@ -19,6 +19,7 @@ class LedgerSnapshot {
 class LocalLedgerStorage {
   static const _legacyStoreKey = 'pattubook_store_v2';
   static const _themeKey = 'pattubook_theme_mode';
+  static const _langKey = 'pattubook_preferred_lang';
 
   Future<String> getThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
@@ -31,6 +32,20 @@ class LocalLedgerStorage {
   Future<void> setThemeMode(String mode) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_themeKey, mode);
+  }
+
+  Future<String> getPreferredLang() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_langKey) ?? '';
+  }
+
+  Future<void> setPreferredLang(String code) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (code.isEmpty) {
+      await prefs.remove(_langKey);
+    } else {
+      await prefs.setString(_langKey, code);
+    }
   }
 
   String encodeJson(LedgerSnapshot snapshot) {
